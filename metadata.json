@@ -1,0 +1,6 @@
+{
+  "name": "Railway Alignment Master AutoLISP",
+  "description": "Complete AutoCAD AutoLISP (.lsp) and DCL (.dcl) folder suite for railway alignment design, TIN surfaces, cubic parabola transitions, BG/MG/Dual Gauge cant, profiles, and 14-sheet Excel exports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

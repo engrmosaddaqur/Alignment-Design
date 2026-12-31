@@ -1,0 +1,30 @@
+Railway Alignment Master v1.0
+Developer: Mosaddaq
+============================================================
+
+All AutoLISP (.lsp), DCL (.dcl), partial menu (.mnu), template,
+and documentation folders/files have been extracted to:
+
+    C:\CAD Tools\Alignment Design\
+
+Folder contents:
+  - RAM_Loader.lsp   (Main AutoCAD entry point)
+  - config\          (Settings, layers, gauge presets)
+  - core\            (DataStore, NOD, Layers, Math, Export, Validation)
+  - modules\         (Modules 01 through 13)
+  - dcl\             (AutoCAD DCL dialog definitions)
+  - menu\            (RAM_Menu.mnu partial dropdown menu)
+  - templates\       (Sample PENZD CSV and .ram project template)
+  - docs\            (Install guide, commands, 18-sheet Excel spec)
+
+How to activate inside AutoCAD:
+  1. Open AutoCAD and type OPTIONS -> Files:
+       - Support File Search Path : C:\CAD Tools\Alignment Design
+       - Trusted Locations        : C:\CAD Tools\Alignment Design\...
+     (Or run Register_AutoCAD_Paths.ps1 in the install folder.)
+  2. Type APPLOAD and load:
+       C:\CAD Tools\Alignment Design\RAM_Loader.lsp
+     Add it to the Startup Suite to auto-load every session.
+  3. Optional menu bar: Type MENULOAD and load:
+       C:\CAD Tools\Alignment Design\menu\RAM_Menu.mnu
+  4. Type RAM at the AutoCAD command line to open the Main Panel.

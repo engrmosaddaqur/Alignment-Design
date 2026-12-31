@@ -1,0 +1,126 @@
+name: Build Windows EXE Installer
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-installer:
+    name: Validate & Compile v1.0 Setup EXE
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js for AutoLISP/DCL checks
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate AutoLISP parentheses, DCL braces, and dialogs
+        shell: pwsh
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            function walk(dir) {
+              let out = [];
+              for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+                const p = path.join(dir, ent.name);
+                if (ent.isDirectory()) out = out.concat(walk(p));
+                else out.push(p);
+              }
+              return out;
+            }
+            const root = "Railway_Alignment_Master";
+            const files = walk(root);
+            let errors = 0;
+            const dclDialogs = new Set();
+            for (const f of files) {
+              const txt = fs.readFileSync(f, "utf8");
+              if (f.endsWith(".dcl")) {
+                const clean = txt.replace(/\/\/[^\n]*/g, "").replace(/"(?:\\.|[^"\\])*"/g, "\"\"");
+                const open = (clean.match(/\{/g) || []).length;
+                const close = (clean.match(/\}/g) || []).length;
+                if (open !== close) { console.error("DCL brace mismatch:", f, open, close); errors++; }
+                for (const m of clean.matchAll(/^\s*([a-zA-Z0-9_]+)\s*:\s*dialog\s*\{/gm)) dclDialogs.add(m[1]);
+              }
+              if (f.endsWith(".lsp") || f.endsWith(".ram")) {
+                let depth = 0, inStr = false, inCmt = false, esc = false;
+                for (let i = 0; i < txt.length; i++) {
+                  const ch = txt[i];
+                  if (inCmt) { if (ch === "\n") inCmt = false; continue; }
+                  if (inStr) {
+                    if (esc) esc = false;
+                    else if (ch === "\\") esc = true;
+                    else if (ch === "\"") inStr = false;
+                    continue;
+                  }
+                  if (ch === ";") { inCmt = true; continue; }
+                  if (ch === "\"") { inStr = true; continue; }
+                  if (ch === "(") depth++;
+                  else if (ch === ")") depth--;
+                }
+                if (depth !== 0 || inStr) { console.error("LISP syntax imbalance:", f, { depth, inStr }); errors++; }
+              }
+            }
+            for (const f of files.filter(x => x.endsWith(".lsp"))) {
+              const txt = fs.readFileSync(f, "utf8");
+              for (const m of txt.matchAll(/new_dialog\s+"([^"]+)"/g)) {
+                if (!dclDialogs.has(m[1])) { console.error("Missing DCL dialog:", m[1], "in", f); errors++; }
+              }
+            }
+            if (errors > 0) process.exit(1);
+            console.log("Validation OK:", files.length, "files,", dclDialogs.size, "DCL dialogs.");
+          '
+
+      - name: Install Inno Setup compiler
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
+          }
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup compiler (ISCC.exe) not found after installation."
+          }
+
+      - name: Compile Railway_Alignment_Master_Setup_v1.0.exe
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "installer\RailwayAlignmentMaster.iss"
+          $exe = "dist-installer\Railway_Alignment_Master_Setup_v1.0.exe"
+          if (-not (Test-Path $exe)) {
+            throw "Expected installer EXE was not generated: $exe"
+          }
+          $hash = Get-FileHash -Path $exe -Algorithm SHA256
+          Write-Host "Built: $exe"
+          Write-Host "SHA256: $($hash.Hash)"
+          $hash.Hash | Out-File -FilePath "dist-installer\Railway_Alignment_Master_Setup_v1.0.exe.sha256" -Encoding ascii
+
+      - name: Upload Windows EXE Installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Railway_Alignment_Master_Setup_v1.0
+          path: |
+            dist-installer/Railway_Alignment_Master_Setup_v1.0.exe
+            dist-installer/Railway_Alignment_Master_Setup_v1.0.exe.sha256
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (on version tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist-installer/Railway_Alignment_Master_Setup_v1.0.exe
+            dist-installer/Railway_Alignment_Master_Setup_v1.0.exe.sha256
+          generate_release_notes: true

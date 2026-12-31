@@ -1,0 +1,34 @@
+// ===========================================================================
+// RAM_Menu.mnu - AutoCAD Partial Menu for Railway Alignment Master v1.0
+// Load in AutoCAD via: MENULOAD -> C:\CAD Tools\Alignment Design\menu\RAM_Menu.mnu
+// ===========================================================================
+
+***MENUGROUP=RAM_MENU
+
+***POP1
+**RAM_MAIN
+[&Railway Alignment]
+[Main Control Panel (RAM)]^C^CRAM
+[--]
+[01 Project Manager]^C^CRAMPROJ
+[02 Survey Point Import]^C^CRAMIMP
+[02 Survey Point Manager]^C^CRAMPTS
+[02 Pick & Edit Point]^C^CRAMEDITPT
+[03 Point Group Manager]^C^CRAMGRP
+[--]
+[04 TIN Surface & Contours]^C^CRAMSRF
+[05 Horizontal Alignment]^C^CRAMHA
+[06 Geometry Editor]^C^CRAMGEO
+[07 Chainage & Cant]^C^CRAMCANT
+[07 Draw Cant Diagram]^C^CRAMCANTDIAG
+[--]
+[08 Ground Profile & View]^C^CRAMPROF
+[09 Vertical Alignment]^C^CRAMVA
+[10 Profile Data Bands]^C^CRAMBAND
+[11 Tables & 18-Sheet Excel]^C^CRAMTBL
+[12 Cross-Sections & Layouts]^C^CRAMXSEC
+[12 Draw Mass-Haul Diagram]^C^CRAMMASS
+[13 Structures Register]^C^CRAMSTR
+[--]
+[Rebuild All]^C^CRAMBUILD
+[Run Validation]^C^CRAMVALID

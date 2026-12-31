@@ -1,0 +1,146 @@
+;;; ===========================================================================
+;;; RAM_Config.lsp - Global Constants, Layer Definitions & Gauge Standards
+;;; Part of Railway Alignment Master v1.0 (AutoCAD AutoLISP)
+;;; Note: Default speeds, cant limits, slopes, offsets & radii are editable.
+;;;       Always replace with approved railway authority design criteria.
+;;; ===========================================================================
+
+(setq *RAM:VERSION* "1.0.0")
+(setq *RAM:DEVELOPER* "Mosaddaq")
+(setq *RAM:DEFAULT-INSTALL-DIR* "C:/CAD Tools/Alignment Design")
+
+;; Standard AutoCAD Layer Schema (Name Color Linetype Lineweight)
+(setq *RAM:LAYER-DEFS*
+  '(
+    ("RAM-PT-MARKER"    3 "CONTINUOUS" 15)
+    ("RAM-PT-LABEL"     7 "CONTINUOUS" 13)
+    ("RAM-SRF-TIN"      8 "CONTINUOUS" 9)
+    ("RAM-SRF-MAJ"      2 "CONTINUOUS" 25)
+    ("RAM-SRF-MIN"      9 "CONTINUOUS" 13)
+    ("RAM-SRF-CLBL"     2 "CONTINUOUS" 13)
+    ("RAM-SRF-BND"      6 "DASHED"     25)
+    ("RAM-SRF-BRK"      4 "CONTINUOUS" 18)
+    ("RAM-HAL-TANG"     1 "CONTINUOUS" 35)
+    ("RAM-HAL-CIRC"     5 "CONTINUOUS" 35)
+    ("RAM-HAL-TRANS"    3 "CONTINUOUS" 35)
+    ("RAM-HAL-PI"       6 "DASHDOT"    15)
+    ("RAM-HAL-STA"      7 "CONTINUOUS" 18)
+    ("RAM-HAL-LBL"      2 "CONTINUOUS" 15)
+    ("RAM-HAL-ROW"      6 "DASHED"     18)
+    ("RAM-CANT-DIAG"    4 "CONTINUOUS" 25)
+    ("RAM-PROF-GRID"    8 "CONTINUOUS" 9)
+    ("RAM-PROF-GL"      3 "DASHED"     25)
+    ("RAM-PROF-DESIGN"  1 "CONTINUOUS" 35)
+    ("RAM-PROF-PVI"     6 "CONTINUOUS" 18)
+    ("RAM-PROF-BAND"    7 "CONTINUOUS" 15)
+    ("RAM-STRUCT-MRK"   6 "CONTINUOUS" 25)
+    ("RAM-XSEC-GL"      3 "DASHED"     20)
+    ("RAM-XSEC-PROP"    1 "CONTINUOUS" 30)
+    ("RAM-XSEC-GRID"    8 "CONTINUOUS" 9)
+    ("RAM-MASS-HAUL"    4 "CONTINUOUS" 25)
+    ("RAM-SHEET-FRM"    7 "CONTINUOUS" 30)
+    ("RAM-TBL-GRID"     7 "CONTINUOUS" 18)
+    ("RAM-TBL-TEXT"     2 "CONTINUOUS" 13)
+  )
+)
+
+;; Gauge Presets:
+;; (Code NominalMm EffectiveMm MaxCantMm MaxCdMm MaxCxMm FormationWidthM RailToFormDepthM)
+(setq *RAM:GAUGE-PRESETS*
+  '(
+    ("BG" 1676.0 1750.0 165.0 100.0 75.0 6.85 0.65)
+    ("MG" 1000.0 1058.0 100.0  50.0 65.0 5.50 0.55)
+    ("SG" 1435.0 1500.0 150.0 100.0 75.0 6.20 0.60)
+  )
+)
+
+;; Default Ordered Profile Data Bands: (key label enabled precision)
+(setq *RAM:DEFAULT-BANDS*
+  '(
+    ("CHAINAGE"   "Chainage"                   T 3)
+    ("GL"         "Ground Surface Level"       T 3)
+    ("DL"         "Formation / Design Level"   T 3)
+    ("RL"         "Rail Level (BG / MG)"       T 3)
+    ("CUT"        "Cut Depth"                  T 3)
+    ("FILL"       "Fill Height"                T 3)
+    ("GRAD"       "Gradient (%)"               T 3)
+    ("HRAD"       "Horizontal Curve Radius"    T 2)
+    ("TRANS"      "Transition (Ls In/Out)"     T 2)
+    ("CANT"       "Cant (BG / MG)"             T 1)
+    ("VCURVE"     "Vertical Curve Information" T 2)
+    ("STRUCT"     "Structures & Turnouts"      T 0)
+    ("REMARKS"    "Remarks"                    T 0)
+  )
+)
+
+(setq *RAM:CHAINAGE-INTERVALS* '(5.0 10.0 20.0 25.0 50.0 100.0))
+(setq *RAM:PLOT-SCALES* '(500.0 1000.0 2000.0 2500.0))
+
+(defun ram:safe-str (v / )
+  (cond
+    ((= (type v) 'STR) v)
+    ((= (type v) 'INT) (itoa v))
+    ((= (type v) 'REAL) (rtos v 2 3))
+    ((null v) "")
+    (T (vl-princ-to-string v))
+  )
+)
+
+(defun ram:fmt-chainage (sta prec / fmt sgn aVal km rem )
+  (setq fmt (if (fboundp 'ram:get) (ram:get 'project 'stationFormat) "PLUS"))
+  (if (= fmt "KM")
+    (strcat "KM " (rtos (/ sta 1000.0) 2 (max 3 prec)))
+    (progn
+      (if (< sta 0.0)
+        (setq sgn "-" aVal (abs sta))
+        (setq sgn "" aVal sta)
+      )
+      (setq km (fix (/ aVal 1000.0)))
+      (setq rem (- aVal (* km 1000.0)))
+      (strcat sgn (itoa km) "+"
+        (cond
+          ((< rem 10.0)  "00")
+          ((< rem 100.0) "0")
+          (T "")
+        )
+        (rtos rem 2 prec)
+      )
+    )
+  )
+)
+
+(defun ram:parse-chainage (str / s pos km rem )
+  (setq s (strcase (vl-string-trim " \t" (ram:safe-str str))))
+  (cond
+    ((= (substr s 1 2) "KM")
+     (* 1000.0 (atof (vl-string-trim " \t" (substr s 3))))
+    )
+    ((setq pos (vl-string-search "+" s))
+     (setq km (atof (substr s 1 pos)))
+     (setq rem (atof (substr s (+ pos 2))))
+     (+ (* km 1000.0) rem)
+    )
+    (T (atof s))
+  )
+)
+
+(defun ram:split-str (str delim / pos res token dlen )
+  (setq dlen (strlen delim))
+  (setq res '())
+  (while (setq pos (vl-string-search delim str))
+    (setq token (vl-string-trim " \t\r\n" (substr str 1 pos)))
+    (setq res (cons token res))
+    (setq str (substr str (+ pos dlen 1)))
+  )
+  (setq res (cons (vl-string-trim " \t\r\n" str) res))
+  (reverse res)
+)
+
+(defun ram:to-real (s fallback / )
+  (if (and s (= (type s) 'STR) (> (strlen (vl-string-trim " " s)) 0))
+    (atof (vl-string-trim " " s))
+    (if (numberp s) (float s) fallback)
+  )
+)
+
+(princ)

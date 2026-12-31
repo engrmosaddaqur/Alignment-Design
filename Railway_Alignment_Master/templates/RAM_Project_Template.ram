@@ -1,0 +1,16 @@
+;;; Railway Alignment Master Project Data File (.ram)
+;;; Sample template loaded via Module 01 -> Open Project
+((project
+  (name . "Railway Alignment Project")
+  (sectionName . "Section A-B")
+  (startStation . 0.0)
+  (endStation . 2500.0)
+  (alignName . "Main Line Alignment")
+  (horizUnit . "Meter")
+  (vertUnit . "Meter")
+  (folder . "D:/Railway Projects/New Project")
+  (filePath . "")
+  (gaugeMode . "Dual Gauge")
+  (designSpeed . 120.0)
+  (elevPrec . 3)
+  (chainPrec . 3)))
