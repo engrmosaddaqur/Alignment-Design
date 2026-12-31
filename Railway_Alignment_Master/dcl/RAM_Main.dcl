@@ -18,6 +18,10 @@ ram_main_panel : dialog {
     : text { key = "txt_scale_fmt"; width = 88; }
     : text { key = "txt_counts"; width = 88; }
     : text { key = "txt_dirty_state"; width = 88; }
+    : row {
+      : text   { key = "txt_next_step"; width = 66; }
+      : button { key = "btn_next_step"; label = "Run Next Step"; width = 18; }
+    }
   }
 
   : row {
@@ -40,6 +44,18 @@ ram_main_panel : dialog {
       : button { key = "btn_m11";   label = "11  Tables & 18-Sheet Excel / CSV Export"; width = 45; }
       : button { key = "btn_m12";   label = "12  Cross-Sections, Mass-Haul & Layouts"; width = 45; }
     }
+  }
+
+  : boxed_row {
+    label = "Quick Tools & Productivity";
+    : button { key = "btn_demo";    label = "Load Demo"; }
+    : button { key = "btn_spot";    label = "Spot Elev"; }
+    : button { key = "btn_xml";     label = "LandXML"; }
+    : button { key = "btn_find";    label = "Jump Sta"; }
+    : button { key = "btn_info";    label = "Inquiry"; }
+    : button { key = "btn_layers";  label = "Layers"; }
+    : button { key = "btn_pdf";     label = "Batch PDF"; }
+    : button { key = "btn_help";    label = "Help"; }
   }
 
   : boxed_row {

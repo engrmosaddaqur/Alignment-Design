@@ -125,7 +125,7 @@
   (foreach st (reverse res)
     (ram:draw-text
       (list (cdr (assoc 'E st)) (cdr (assoc 'N st)) 0.0)
-      (ram:fmt-chainage (cdr (assoc 'sta st)) 2)
+      (ram:fmt-chainage-eq (cdr (assoc 'sta st)) 2)
       lblHt "RAM-HAL-STA" 0.0 0 0
     )
   )
@@ -262,7 +262,7 @@
       (start_list "lst_cant")
       (foreach c (ram:get 'cant 'records)
         (add_list
-          (strcat (ram:fmt-chainage (cdr (assoc 'chainage c)) 2) " | "
+          (strcat (ram:fmt-chainage-eq (cdr (assoc 'chainage c)) 2) " | "
                   (cdr (assoc 'gauge c)) " | R=" (rtos (cdr (assoc 'radius c)) 2 0)
                   " | Ce=" (rtos (cdr (assoc 'Ce c)) 2 1)
                   " | Ca=" (rtos (cdr (assoc 'Ca c)) 2 1)

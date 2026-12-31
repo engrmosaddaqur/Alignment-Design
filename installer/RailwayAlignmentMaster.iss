@@ -23,6 +23,8 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 OutputDir=..\dist-installer
 OutputBaseFilename=Railway_Alignment_Master_Setup_v1.0
+SetupIconFile=RAM_Icon.ico
+UninstallDisplayIcon={app}\RAM_Icon.ico
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -40,16 +42,25 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Source: "..\Railway_Alignment_Master\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "Register_AutoCAD_Paths.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "POST_INSTALL_INFO.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "RAM_Icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Dirs]
 Name: "{app}"; Permissions: users-modify
 
 [Icons]
-Name: "{group}\Open Alignment Design Folder"; Filename: "{app}"
+Name: "{group}\Open Alignment Design Folder"; Filename: "{app}"; IconFilename: "{app}\RAM_Icon.ico"
 Name: "{group}\Installation Guide"; Filename: "{app}\docs\INSTALL_GUIDE.md"
-Name: "{group}\Register AutoCAD Support Paths"; Filename: "powershell.exe"; Parameters: "-ExecutionPolicy Bypass -File ""{app}\Register_AutoCAD_Paths.ps1"" -InstallDir ""{app}"""
+Name: "{group}\Repair CAD Tools Menu & Paths"; Filename: "powershell.exe"; Parameters: "-ExecutionPolicy Bypass -File ""{app}\Register_AutoCAD_Paths.ps1"" -InstallDir ""{app}"""; IconFilename: "{app}\RAM_Icon.ico"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\CAD Tools - Alignment Design"; Filename: "{app}"; IconFilename: "{app}\RAM_Icon.ico"; Tasks: desktopicon
+
+[Tasks]
+Name: "registeracad"; Description: "Register install folder & AutoCAD auto-load (recommended)"; Flags: checkedonce
+Name: "desktopicon"; Description: "Create a desktop shortcut to C:\CAD Tools\Alignment Design"; Flags: unchecked
 
 [Run]
-Filename: "powershell.exe"; Parameters: "-ExecutionPolicy Bypass -NoProfile -File ""{app}\Register_AutoCAD_Paths.ps1"" -InstallDir ""{app}"""; Description: "Register install folder in AutoCAD Support & Trusted Paths (recommended)"; Flags: postinstall skipifsilent runhidden unchecked
+Filename: "powershell.exe"; Parameters: "-ExecutionPolicy Bypass -NoProfile -File ""{app}\Register_AutoCAD_Paths.ps1"" -InstallDir ""{app}"""; StatusMsg: "Registering AutoCAD Support/Trusted Paths and auto-load..."; Tasks: registeracad; Flags: runhidden
 Filename: "{app}"; Description: "Open C:\CAD Tools\Alignment Design folder"; Flags: postinstall shellexec skipifsilent unchecked
+
+[UninstallRun]
+Filename: "powershell.exe"; Parameters: "-ExecutionPolicy Bypass -NoProfile -File ""{app}\Register_AutoCAD_Paths.ps1"" -InstallDir ""{app}"" -Unregister"; Flags: runhidden; RunOnceId: "RAM_Unregister_Paths"

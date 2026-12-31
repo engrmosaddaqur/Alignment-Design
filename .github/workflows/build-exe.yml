@@ -14,74 +14,25 @@ permissions:
 
 jobs:
   build-installer:
-    name: Validate & Compile v1.0 Setup EXE
+    name: Validate, Test & Compile v1.0 Setup EXE
     runs-on: windows-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js for AutoLISP/DCL checks
+      - name: Setup Node.js for validation & geometry tests
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Validate AutoLISP parentheses, DCL braces, and dialogs
+      - name: Build AutoCAD CAD Tools partial CUIX (Menu + Ribbon)
         shell: pwsh
-        run: |
-          node -e '
-            const fs = require("fs");
-            const path = require("path");
-            function walk(dir) {
-              let out = [];
-              for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-                const p = path.join(dir, ent.name);
-                if (ent.isDirectory()) out = out.concat(walk(p));
-                else out.push(p);
-              }
-              return out;
-            }
-            const root = "Railway_Alignment_Master";
-            const files = walk(root);
-            let errors = 0;
-            const dclDialogs = new Set();
-            for (const f of files) {
-              const txt = fs.readFileSync(f, "utf8");
-              if (f.endsWith(".dcl")) {
-                const clean = txt.replace(/\/\/[^\n]*/g, "").replace(/"(?:\\.|[^"\\])*"/g, "\"\"");
-                const open = (clean.match(/\{/g) || []).length;
-                const close = (clean.match(/\}/g) || []).length;
-                if (open !== close) { console.error("DCL brace mismatch:", f, open, close); errors++; }
-                for (const m of clean.matchAll(/^\s*([a-zA-Z0-9_]+)\s*:\s*dialog\s*\{/gm)) dclDialogs.add(m[1]);
-              }
-              if (f.endsWith(".lsp") || f.endsWith(".ram")) {
-                let depth = 0, inStr = false, inCmt = false, esc = false;
-                for (let i = 0; i < txt.length; i++) {
-                  const ch = txt[i];
-                  if (inCmt) { if (ch === "\n") inCmt = false; continue; }
-                  if (inStr) {
-                    if (esc) esc = false;
-                    else if (ch === "\\") esc = true;
-                    else if (ch === "\"") inStr = false;
-                    continue;
-                  }
-                  if (ch === ";") { inCmt = true; continue; }
-                  if (ch === "\"") { inStr = true; continue; }
-                  if (ch === "(") depth++;
-                  else if (ch === ")") depth--;
-                }
-                if (depth !== 0 || inStr) { console.error("LISP syntax imbalance:", f, { depth, inStr }); errors++; }
-              }
-            }
-            for (const f of files.filter(x => x.endsWith(".lsp"))) {
-              const txt = fs.readFileSync(f, "utf8");
-              for (const m of txt.matchAll(/new_dialog\s+"([^"]+)"/g)) {
-                if (!dclDialogs.has(m[1])) { console.error("Missing DCL dialog:", m[1], "in", f); errors++; }
-              }
-            }
-            if (errors > 0) process.exit(1);
-            console.log("Validation OK:", files.length, "files,", dclDialogs.size, "DCL dialogs.");
-          '
+        run: node tools/build_cuix.mjs
+
+      - name: Run AutoLISP, DCL, CUIX & geometry regression tests
+        shell: pwsh
+        run: node tests/validate_geometry.mjs
 
       - name: Install Inno Setup compiler
         shell: pwsh
@@ -102,6 +53,29 @@ jobs:
           if (-not (Test-Path $exe)) {
             throw "Expected installer EXE was not generated: $exe"
           }
+
+      - name: Optional Authenticode code signing (if secrets configured)
+        shell: pwsh
+        env:
+          CERT_B64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
+          CERT_PWD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CERT_B64)) {
+            Write-Host "No SIGNING_CERT_PFX_BASE64 secret configured; skipping Authenticode signing."
+            exit 0
+          }
+          $pfxPath = "$env:RUNNER_TEMP\ram_codesign.pfx"
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:CERT_B64))
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object { $_.FullName -like "*\x64\*" } | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) { throw "signtool.exe not found on runner." }
+          & $signtool sign /f $pfxPath /p $env:CERT_PWD /tr http://timestamp.digicert.com /td sha256 /fd sha256 "dist-installer\Railway_Alignment_Master_Setup_v1.0.exe"
+          Remove-Item $pfxPath -Force
+
+      - name: Generate SHA-256 checksum
+        shell: pwsh
+        run: |
+          $exe = "dist-installer\Railway_Alignment_Master_Setup_v1.0.exe"
           $hash = Get-FileHash -Path $exe -Algorithm SHA256
           Write-Host "Built: $exe"
           Write-Host "SHA256: $($hash.Hash)"

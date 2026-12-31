@@ -68,38 +68,43 @@
   )
 )
 
-;; Enforce breakline segments by flipping crossing shared diagonals in TIN quads
-(defun ram:srf-enforce-breaklines (tris brks / bl i b1 b2 eMap tr pairs k entry t1 t2 shared opp1 opp2 u1 u2 )
+;; Enforce breakline segments by flipping crossing shared diagonals (multi-pass until converged)
+(defun ram:srf-enforce-breaklines (tris brks / bl i b1 b2 eMap tr pairs k entry t1 t2 opp1 opp2 u1 u2 pass flipped )
   (foreach bl brks
     (setq i 0)
     (while (< i (1- (length bl)))
       (setq b1 (nth i bl) b2 (nth (1+ i) bl))
-      (setq eMap '())
-      (foreach tr tris
-        (setq pairs (list (list (nth 0 tr) (nth 1 tr) (nth 2 tr))
-                          (list (nth 1 tr) (nth 2 tr) (nth 0 tr))
-                          (list (nth 2 tr) (nth 0 tr) (nth 1 tr))))
-        (foreach pr pairs
-          (setq k (ram:edge-key (nth 0 pr) (nth 1 pr)))
-          (setq entry (assoc k eMap))
-          (if entry
-            (setq eMap (subst (append entry (list (list tr (nth 2 pr) (nth 0 pr) (nth 1 pr)))) entry eMap))
-            (setq eMap (cons (list k (list tr (nth 2 pr) (nth 0 pr) (nth 1 pr))) eMap))
+      (setq pass 0 flipped T)
+      (while (and flipped (< pass 8))
+        (setq flipped nil pass (1+ pass))
+        (setq eMap '())
+        (foreach tr tris
+          (setq pairs (list (list (nth 0 tr) (nth 1 tr) (nth 2 tr))
+                            (list (nth 1 tr) (nth 2 tr) (nth 0 tr))
+                            (list (nth 2 tr) (nth 0 tr) (nth 1 tr))))
+          (foreach pr pairs
+            (setq k (ram:edge-key (nth 0 pr) (nth 1 pr)))
+            (setq entry (assoc k eMap))
+            (if entry
+              (setq eMap (subst (append entry (list (list tr (nth 2 pr) (nth 0 pr) (nth 1 pr)))) entry eMap))
+              (setq eMap (cons (list k (list tr (nth 2 pr) (nth 0 pr) (nth 1 pr))) eMap))
+            )
           )
         )
-      )
-      (foreach rec eMap
-        (if (= (length (cdr rec)) 2)
-          (progn
-            (setq t1 (nth 0 (cdr rec)) t2 (nth 1 (cdr rec)))
-            (setq u1 (nth 2 t1) u2 (nth 3 t1))
-            (setq opp1 (nth 1 t1) opp2 (nth 1 t2))
-            (if (and (ram:seg-cross-p b1 b2 u1 u2)
-                     (not (ram:seg-cross-p opp1 opp2 u1 u2))
-                     (not (equal opp1 opp2 1e-4)))
-              (progn
-                (setq tris (vl-remove (car t1) (vl-remove (car t2) tris)))
-                (setq tris (cons (list opp1 opp2 u1) (cons (list opp1 u2 opp2) tris)))
+        (foreach rec eMap
+          (if (= (length (cdr rec)) 2)
+            (progn
+              (setq t1 (nth 0 (cdr rec)) t2 (nth 1 (cdr rec)))
+              (setq u1 (nth 2 t1) u2 (nth 3 t1))
+              (setq opp1 (nth 1 t1) opp2 (nth 1 t2))
+              (if (and (ram:seg-cross-p b1 b2 u1 u2)
+                       (not (ram:seg-cross-p opp1 opp2 u1 u2))
+                       (not (equal opp1 opp2 1e-4)))
+                (progn
+                  (setq tris (vl-remove (car t1) (vl-remove (car t2) tris)))
+                  (setq tris (cons (list opp1 opp2 u1) (cons (list opp1 u2 opp2) tris)))
+                  (setq flipped T)
+                )
               )
             )
           )
@@ -111,16 +116,16 @@
   tris
 )
 
-;; Spatial grid index builder for fast 10,000+ triangle terrain queries
-(defun ram:srf-build-grid (tris cellSize / grid tr xs ys minX maxX minY maxY gx gy x0 x1 y0 y1 k entry )
+;; Spatial grid index builder for fast 10,000+ triangle terrain queries (negative-coord safe)
+(defun ram:srf-build-grid (tris cellSize / grid tr xs ys x0 x1 y0 y1 gx gy k entry )
   (if (<= cellSize 1.0) (setq cellSize 50.0))
   (setq grid '())
   (foreach tr tris
     (setq xs (mapcar 'car tr) ys (mapcar 'cadr tr))
-    (setq x0 (fix (/ (apply 'min xs) cellSize)))
-    (setq x1 (fix (/ (apply 'max xs) cellSize)))
-    (setq y0 (fix (/ (apply 'min ys) cellSize)))
-    (setq y1 (fix (/ (apply 'max ys) cellSize)))
+    (setq x0 (ram:floor (/ (apply 'min xs) cellSize)))
+    (setq x1 (ram:floor (/ (apply 'max xs) cellSize)))
+    (setq y0 (ram:floor (/ (apply 'min ys) cellSize)))
+    (setq y1 (ram:floor (/ (apply 'max ys) cellSize)))
     (setq gx x0)
     (while (<= gx x1)
       (setq gy y0)
@@ -154,7 +159,7 @@
 
 (defun ram:srf-build-tin ( / pts minX maxX minY maxY dx dy dmax midX midY
                               sp1 sp2 sp3 tris badTri edges poly newTris maxLen
-                              outerBnd hideBnd p a b c cx cy ok brks )
+                              outerBnd hideBnd p a b c cx cy ok brks pIdx )
   (setq pts (ram:srf-collect-all-pts))
   (if (< (length pts) 3)
     (progn
@@ -176,7 +181,12 @@
       (setq sp3 (list (+ midX (* 20.0 dmax)) (- midY dmax) 0.0))
       (setq tris (list (list sp1 sp2 sp3)))
 
+      (setq pIdx 0)
       (foreach p pts
+        (setq pIdx (1+ pIdx))
+        (if (= (rem pIdx 100) 0)
+          (princ (strcat "\n[RAM] Triangulating point " (itoa pIdx) " / " (itoa (length pts)) "..."))
+        )
         (setq badTri '() edges '())
         (foreach tr tris
           (if (ram:in-circumcircle p (nth 0 tr) (nth 1 tr) (nth 2 tr))
@@ -227,13 +237,13 @@
   )
 )
 
-;; Fast grid-indexed elevation lookup
+;; Fast grid-indexed elevation lookup (uses ram:floor for negative coordinates)
 (defun ram:srf-get-elev (x y / sg cs grid k bucket tris z found )
   (setq sg (ram:get 'surface 'spatialGrid) found nil)
   (if (and sg (= (length sg) 2))
     (progn
       (setq cs (car sg) grid (cadr sg))
-      (setq k (strcat (itoa (fix (/ x cs))) "," (itoa (fix (/ y cs)))))
+      (setq k (strcat (itoa (ram:floor (/ x cs))) "," (itoa (ram:floor (/ y cs)))))
       (setq bucket (cdr (assoc k grid)))
       (setq tris (if bucket bucket (ram:get 'surface 'triangles)))
     )
@@ -471,6 +481,61 @@
   (ram:set 'surface 'showMinor    (= (get_tile "chk_minor") "1"))
   (ram:set 'surface 'showLabels   (= (get_tile "chk_clbl") "1"))
   (ram:set 'surface 'showBoundary (= (get_tile "chk_bnd") "1"))
+)
+
+;; Spot elevation & local slope labeler on TIN surface grid (command: RAMSPOT)
+(defun ram:srf-spot-elev-grid (spacing / tris minX maxX minY maxY x y z zx zy slp ht count )
+  (setq tris (ram:get 'surface 'triangles))
+  (if (= (length tris) 0)
+    (princ "\n[RAM] Build TIN surface first before plotting spot elevations.")
+    (progn
+      (ram:create-project-layers)
+      (setq spacing (max 5.0 spacing))
+      (setq ht (ram:text-ht 1.1))
+      (setq minX 1e12 maxX -1e12 minY 1e12 maxY -1e12)
+      (foreach tr tris
+        (foreach p tr
+          (if (< (car p) minX) (setq minX (car p)))
+          (if (> (car p) maxX) (setq maxX (car p)))
+          (if (< (cadr p) minY) (setq minY (cadr p)))
+          (if (> (cadr p) maxY) (setq maxY (cadr p)))
+        )
+      )
+      (setq count 0 y minY)
+      (while (<= y maxY)
+        (setq x minX)
+        (while (<= x maxX)
+          (setq z (ram:srf-get-elev x y))
+          (if z
+            (progn
+              (setq zx (ram:srf-get-elev (+ x 1.0) y))
+              (setq zy (ram:srf-get-elev x (+ y 1.0)))
+              (setq slp
+                (if (and zx zy)
+                  (* 100.0 (sqrt (+ (expt (- zx z) 2) (expt (- zy z) 2))))
+                  0.0
+                )
+              )
+              (ram:draw-text (list x y 0.0)
+                             (strcat (rtos z 2 2) "m (" (rtos slp 2 1) "%)")
+                             ht "RAM-SRF-CLBL" 0.0 1 2)
+              (setq count (1+ count))
+            )
+          )
+          (setq x (+ x spacing))
+        )
+        (setq y (+ y spacing))
+      )
+      (princ (strcat "\n[RAM] Plotted " (itoa count) " spot elevation & slope labels."))
+    )
+  )
+)
+
+(defun c:RAMSPOT ( / sp )
+  (setq sp (getreal "\nSpot elevation grid spacing (m) <50.0>: "))
+  (if (not sp) (setq sp 50.0))
+  (ram:with-undo '(lambda () (ram:srf-spot-elev-grid sp)))
+  (princ)
 )
 
 (princ)

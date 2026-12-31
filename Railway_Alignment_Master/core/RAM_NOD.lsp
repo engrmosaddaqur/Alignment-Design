@@ -8,7 +8,7 @@
 (setq *RAM:NOD-DICT* "RAM_PROJECT_LINK")
 
 (defun ram:nod-save-link (ramPath / )
-  (if (and ramPath (> (strlen ramPath) 0))
+  (if (and ramPath (> (strlen ramPath) 0) (fboundp 'vlax-ldata-put))
     (progn
       (vl-catch-all-apply 'vlax-ldata-put (list *RAM:NOD-DICT* "ramPath" ramPath))
       (vl-catch-all-apply 'vlax-ldata-put (list *RAM:NOD-DICT* "version" *RAM:VERSION*))
@@ -20,10 +20,15 @@
 )
 
 (defun ram:nod-get-link ( / p )
-  (setq p (vl-catch-all-apply 'vlax-ldata-get (list *RAM:NOD-DICT* "ramPath")))
-  (if (and (not (vl-catch-all-error-p p)) (= (type p) 'STR) (> (strlen p) 0))
-    p
+  (if (not (fboundp 'vlax-ldata-get))
     nil
+    (progn
+      (setq p (vl-catch-all-apply 'vlax-ldata-get (list *RAM:NOD-DICT* "ramPath")))
+      (if (and (not (vl-catch-all-error-p p)) (= (type p) 'STR) (> (strlen p) 0))
+        p
+        nil
+      )
+    )
   )
 )
 

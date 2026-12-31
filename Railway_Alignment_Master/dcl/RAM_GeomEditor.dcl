@@ -22,12 +22,14 @@ ram_geom_editor : dialog {
   : text { key = "txt_status"; width = 80; }
 
   : row {
-    : button { key = "btn_zoom";     label = "Zoom PI"; }
-    : button { key = "btn_move_pi";  label = "Move PI"; }
-    : button { key = "btn_preview";  label = "Ghost Preview"; }
-    : button { key = "btn_reverse";  label = "Reverse"; }
-    : button { key = "btn_recalc";   label = "Recalculate"; }
-    : button { key = "btn_validate"; label = "Validate"; }
+    : button { key = "btn_zoom";      label = "Zoom PI"; }
+    : button { key = "btn_insert_pi"; label = "Insert PI"; }
+    : button { key = "btn_move_pi";   label = "Move PI"; }
+    : button { key = "btn_del_pi";    label = "Delete PI"; }
+    : button { key = "btn_preview";   label = "Ghost Preview"; }
+    : button { key = "btn_reverse";   label = "Reverse"; }
+    : button { key = "btn_recalc";    label = "Recalculate"; }
+    : button { key = "btn_validate";  label = "Validate"; }
     : cancel_button { key = "cancel"; label = "Close"; is_cancel = true; }
   }
 }

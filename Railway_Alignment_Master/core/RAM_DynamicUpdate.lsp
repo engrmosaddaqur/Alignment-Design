@@ -52,7 +52,7 @@
      (ram:set 'dirty 'dataBands T)
      (ram:set 'dirty 'tables T)
     )
-    ((= flag 'valign)
+    ((or (= flag 'valign) (= flag 'designProfile))
      (ram:set 'dirty 'designProfile T)
      (ram:set 'dirty 'dataBands T)
      (ram:set 'dirty 'xsec T)
@@ -117,6 +117,7 @@
       (if (fboundp 'ram:ha-recalc-all) (ram:ha-recalc-all))
       (if (fboundp 'ram:ha-draw-alignment) (ram:ha-draw-alignment))
       (if (fboundp 'ram:ch-generate-stations) (ram:ch-generate-stations))
+      (if (fboundp 'ram:ha-redraw-track2-auto) (ram:ha-redraw-track2-auto))
       (if (fboundp 'ram:cant-recalculate) (ram:cant-recalculate))
       (ram:clear-dirty 'halign)
       (ram:clear-dirty 'chainage)
@@ -151,6 +152,7 @@
 )
 
 (defun ram:rebuild-all ( / )
+  (if (fboundp 'ram:backup-project) (ram:backup-project))
   (ram:with-undo
     '(lambda ()
       (ram:create-project-layers)
@@ -159,6 +161,7 @@
       (if (fboundp 'ram:ha-recalc-all) (ram:ha-recalc-all))
       (if (fboundp 'ram:ha-draw-alignment) (ram:ha-draw-alignment))
       (if (fboundp 'ram:ch-generate-stations) (ram:ch-generate-stations))
+      (if (fboundp 'ram:ha-redraw-track2-auto) (ram:ha-redraw-track2-auto))
       (if (fboundp 'ram:cant-recalculate) (ram:cant-recalculate))
       (if (fboundp 'ram:prof-sample-ground) (ram:prof-sample-ground))
       (if (fboundp 'ram:va-recalculate) (ram:va-recalculate))

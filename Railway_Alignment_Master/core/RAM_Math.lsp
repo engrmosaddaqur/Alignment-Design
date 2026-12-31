@@ -253,4 +253,96 @@
   (* 0.5 (+ (max 0.0 a1) (max 0.0 a2)) (max 0.0 dist))
 )
 
+;; Prismoidal earthwork volume (m3): V = L/6 * (A1 + 4*Am + A2)
+(defun ram:calc-prismoidal-vol (a1 am a2 dist / )
+  (* (/ (max 0.0 dist) 6.0) (+ (max 0.0 a1) (* 4.0 (max 0.0 am)) (max 0.0 a2)))
+)
+
+;; True mathematical floor (handles negative coordinates accurately)
+(defun ram:floor (x / ix )
+  (setq ix (fix x))
+  (if (and (< x 0.0) (/= x (float ix)))
+    (1- ix)
+    ix
+  )
+)
+
+;; Linear interpolation between (x1, y1) and (x2, y2)
+(defun ram:lerp (x1 y1 x2 y2 x / )
+  (if (< (abs (- x2 x1)) 1e-12)
+    y1
+    (+ y1 (* (- y2 y1) (/ (- x x1) (- x2 x1))))
+  )
+)
+
+;; Shoelace formula for exact 2D polygon area (always >= 0)
+(defun ram:calc-polygon-area (pts / n i j p1 p2 sum )
+  (setq n (length pts))
+  (if (< n 3)
+    0.0
+    (progn
+      (setq sum 0.0 i 0)
+      (while (< i n)
+        (setq j (rem (1+ i) n))
+        (setq p1 (nth i pts) p2 (nth j pts))
+        (setq sum (+ sum (- (* (car p1) (cadr p2)) (* (car p2) (cadr p1)))))
+        (setq i (1+ i))
+      )
+      (* 0.5 (abs sum))
+    )
+  )
+)
+
+;; Maximum permissible speed on curve (km/h): V = sqrt(127 * R * (Ca + Cd_max) / G_eff)
+(defun ram:calc-vmax-kmh (G_eff R Ca maxCd / )
+  (if (or (<= G_eff 0.0) (<= R 0.0) (<= (+ Ca maxCd) 0.0))
+    0.0
+    (sqrt (/ (* 127.0 R (+ Ca maxCd)) G_eff))
+  )
+)
+
+;; Apply station equations: returns adjusted displayed station given raw distance
+;; eqs = list of (rawBackSta aheadSta label) sorted by rawBackSta ascending
+(defun ram:sta-apply-equation (rawSta eqs / shift eq )
+  (setq shift 0.0)
+  (foreach eq eqs
+    (if (>= rawSta (nth 0 eq))
+      (setq shift (- (nth 1 eq) (nth 0 eq)))
+    )
+  )
+  (+ rawSta shift)
+)
+
+;; Format chainage with active station equations (if any)
+(defun ram:fmt-chainage-eq (rawSta prec / eqs )
+  (setq eqs (if (fboundp 'ram:get) (ram:get 'halign 'stationEquations) '()))
+  (if (and eqs (> (length eqs) 0))
+    (ram:fmt-chainage (ram:sta-apply-equation rawSta eqs) prec)
+    (ram:fmt-chainage rawSta prec)
+  )
+)
+
+;; Degree of curve (30.5m chord railway convention): D = 1750 / R
+(defun ram:calc-degree-of-curve (R / )
+  (if (and R (> R 1e-3)) (/ 1750.0 R) 0.0)
+)
+
+;; Grade compensation on curves (%): BG = 0.04% * D, MG = 0.03% * D, SG = 0.035% * D
+(defun ram:calc-grade-comp-pct (R gaugeMode / D rate )
+  (if (or (not R) (<= R 1e-3))
+    0.0
+    (progn
+      (setq D (ram:calc-degree-of-curve R))
+      (setq rate
+        (cond
+          ((= gaugeMode "MG") 0.03)
+          ((= gaugeMode "SG") 0.035)
+          (T 0.04)
+        )
+      )
+      (* rate D)
+    )
+  )
+)
+
 (princ)

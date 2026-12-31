@@ -5,12 +5,27 @@
 ;;; Includes Left/Right formation & ROW pegging offsets inside 07_Setting_Out.
 ;;; ===========================================================================
 
+(defun ram:replace-all (oldSub newSub s / pos out olen )
+  (setq out (ram:safe-str s) olen (strlen oldSub))
+  (if (= olen 0)
+    out
+    (progn
+      (setq pos 0)
+      (while (setq pos (vl-string-search oldSub out pos))
+        (setq out (strcat (substr out 1 pos) newSub (substr out (+ pos olen 1))))
+        (setq pos (+ pos (strlen newSub)))
+      )
+      out
+    )
+  )
+)
+
 (defun ram:xml-escape (s / out )
   (setq out (ram:safe-str s))
-  (setq out (vl-string-subst "&amp;"  "&"  out))
-  (setq out (vl-string-subst "&lt;"   "<"  out))
-  (setq out (vl-string-subst "&gt;"   ">"  out))
-  (setq out (vl-string-subst "&quot;" "\"" out))
+  (setq out (ram:replace-all "&"  "&amp;"  out))
+  (setq out (ram:replace-all "<"  "&lt;"   out))
+  (setq out (ram:replace-all ">"  "&gt;"   out))
+  (setq out (ram:replace-all "\"" "&quot;" out))
   out
 )
 
@@ -68,6 +83,17 @@
           (list "ROW Offset (m)"   rowOff)
           (list "Cut Factor"       (ram:get 'project 'cutFactor))
           (list "Fill Factor"      (ram:get 'project 'fillFactor))
+          (list "Ruling Grad 1:N"  (ram:get 'project 'rulingGradDen))
+          (list "Min Vertical K"   (ram:get 'project 'minVerticalK))
+          (list "Min Rev Str (m)"  (ram:get 'project 'minReverseStraight))
+          (list "Track-2 Space (m)" (ram:get 'project 'doubleTrackSpacing))
+          (list "Vol Method"       (ram:get 'project 'volMethod))
+          (list "Drawn By"         (ram:get 'project 'drawnBy))
+          (list "Checked By"       (ram:get 'project 'checkedBy))
+          (list "Approved Date"    (ram:get 'project 'approvedDate))
+          (list "Origin Lat"       (ram:get 'project 'originLat))
+          (list "Origin Lon"       (ram:get 'project 'originLon))
+          (list "UTM Zone"         (ram:get 'project 'utmZone))
           (list "Developer"        *RAM:DEVELOPER*)
         )
       )
@@ -100,8 +126,8 @@
         '("ID" "Element" "Start Sta" "End Sta" "Length (m)" "Radius (m)" "Direction" "Transition")
         (mapcar '(lambda (e)
           (list (cdr (assoc 'id e)) (cdr (assoc 'type e))
-                (ram:fmt-chainage (cdr (assoc 'startSta e)) 3)
-                (ram:fmt-chainage (cdr (assoc 'endSta e)) 3)
+                (ram:fmt-chainage-eq (cdr (assoc 'startSta e)) 3)
+                (ram:fmt-chainage-eq (cdr (assoc 'endSta e)) 3)
                 (cdr (assoc 'length e))
                 (if (cdr (assoc 'radius e)) (cdr (assoc 'radius e)) 0.0)
                 (ram:safe-str (cdr (assoc 'dir e))) (ram:safe-str (cdr (assoc 'trans e))))
@@ -113,23 +139,24 @@
         '("PI ID" "Station Type" "Chainage" "Easting" "Northing")
         (mapcar '(lambda (k)
           (list (cdr (assoc 'piId k)) (cdr (assoc 'code k))
-                (ram:fmt-chainage (cdr (assoc 'sta k)) 3)
+                (ram:fmt-chainage-eq (cdr (assoc 'sta k)) 3)
                 (cdr (assoc 'E k)) (cdr (assoc 'N k)))
         ) (ram:get 'halign 'keyStations))
       )
 
-      ;; 07 Setting-out & Left/Right Offset Pegging Schedule
+      ;; 07 Setting-out & Left/Right Offset Pegging Schedule (with full ROW E/N)
       (ram:xml-write-sheet fp "07_Setting_Out"
-        '("Chainage" "CL Easting" "CL Northing" "Azimuth (deg)" "L-Form E" "L-Form N" "R-Form E" "R-Form N" "L-ROW E" "R-ROW E")
+        '("Chainage" "CL Easting" "CL Northing" "Azimuth (deg)" "L-Form E" "L-Form N" "R-Form E" "R-Form N" "L-ROW E" "L-ROW N" "R-ROW E" "R-ROW N")
         (mapcar '(lambda (s / a nx ny e n )
           (setq a (ram:deg->rad (cdr (assoc 'az s))))
           (setq nx (- (sin a)) ny (cos a))
           (setq e (cdr (assoc 'E s)) n (cdr (assoc 'N s)))
-          (list (ram:fmt-chainage (cdr (assoc 'sta s)) 3)
+          (list (ram:fmt-chainage-eq (cdr (assoc 'sta s)) 3)
                 e n (cdr (assoc 'az s))
                 (+ e (* nx halfF)) (+ n (* ny halfF))
                 (- e (* nx halfF)) (- n (* ny halfF))
-                (+ e (* nx rowOff)) (- e (* nx rowOff)))
+                (+ e (* nx rowOff)) (+ n (* ny rowOff))
+                (- e (* nx rowOff)) (- n (* ny rowOff)))
         ) (ram:get 'chainage 'stations))
       )
 
@@ -137,18 +164,21 @@
       (ram:xml-write-sheet fp "08_Chainage"
         '("Chainage" "Station (m)" "Element Type" "Note")
         (mapcar '(lambda (s)
-          (list (ram:fmt-chainage (cdr (assoc 'sta s)) 3)
+          (list (ram:fmt-chainage-eq (cdr (assoc 'sta s)) 3)
                 (cdr (assoc 'sta s)) (ram:safe-str (cdr (assoc 'elType s))) (ram:safe-str (cdr (assoc 'note s))))
         ) (ram:get 'chainage 'stations))
       )
 
-      ;; 09 Cant Calculation (+ Gauge Widening)
+      ;; 09 Cant Calculation (+ Gauge Widening & Vmax)
       (setq cantRecs (ram:get 'cant 'records))
       (ram:xml-write-sheet fp "09_Cant_Calc"
-        '("Chainage" "Gauge" "Radius (m)" "Speed (km/h)" "Ce (mm)" "Ca (mm)" "Cd (mm)" "Cx (mm)" "Widening (mm)" "Grad (1:N)" "Status")
-        (mapcar '(lambda (c)
-          (list (ram:fmt-chainage (cdr (assoc 'chainage c)) 3) (cdr (assoc 'gauge c))
-                (cdr (assoc 'radius c)) (cdr (assoc 'speed c))
+        '("Chainage" "Gauge" "Radius (m)" "Speed (km/h)" "Vmax (km/h)" "Ce (mm)" "Ca (mm)" "Cd (mm)" "Cx (mm)" "Widening (mm)" "Grad (1:N)" "Status")
+        (mapcar '(lambda (c / gEff maxCd vMax )
+          (setq gEff  (if (= (cdr (assoc 'gauge c)) "MG") (ram:get 'cant 'mgEffGauge) (ram:get 'cant 'bgEffGauge)))
+          (setq maxCd (if (= (cdr (assoc 'gauge c)) "MG") (ram:get 'cant 'mgMaxCd) (ram:get 'cant 'bgMaxCd)))
+          (setq vMax  (ram:calc-vmax-kmh gEff (cdr (assoc 'radius c)) (cdr (assoc 'Ca c)) maxCd))
+          (list (ram:fmt-chainage-eq (cdr (assoc 'chainage c)) 3) (cdr (assoc 'gauge c))
+                (cdr (assoc 'radius c)) (cdr (assoc 'speed c)) vMax
                 (cdr (assoc 'Ce c)) (cdr (assoc 'Ca c)) (cdr (assoc 'Cd c)) (cdr (assoc 'Cx c))
                 (if (cdr (assoc 'widening c)) (cdr (assoc 'widening c)) 0.0)
                 (ram:fmt-slope-ratio (cdr (assoc 'gradDen c))) (cdr (assoc 'status c)))
@@ -159,14 +189,14 @@
       (setq samples (ram:get 'profile 'samples))
       (ram:xml-write-sheet fp "10_Ground_Profile"
         '("Chainage" "Ground Level (m)")
-        (mapcar '(lambda (s) (list (ram:fmt-chainage (nth 0 s) 3) (nth 1 s))) samples)
+        (mapcar '(lambda (s) (list (ram:fmt-chainage-eq (nth 0 s) 3) (nth 1 s))) samples)
       )
 
       ;; 11 Design Profile (+ BG/MG Rail Levels)
       (ram:xml-write-sheet fp "11_Design_Profile"
         '("Chainage" "Ground Z" "Formation Z" "BG Rail Z" "MG Rail Z" "Grad (%)" "VCurve" "Structure")
         (mapcar '(lambda (s)
-          (list (ram:fmt-chainage (nth 0 s) 3) (nth 1 s) (nth 2 s)
+          (list (ram:fmt-chainage-eq (nth 0 s) 3) (nth 1 s) (nth 2 s)
                 (+ (nth 2 s) bgOff) (+ (nth 2 s) mgOff)
                 (nth 5 s) (ram:safe-str (nth 9 s)) (ram:safe-str (nth 10 s)))
         ) samples)
@@ -177,40 +207,43 @@
       (ram:xml-write-sheet fp "12_Vertical_Align"
         '("PVI ID" "Chainage" "Elevation" "Curve Len (m)" "g1 (%)" "g2 (%)" "A (%)" "K Value" "Type" "BVC" "EVC")
         (mapcar '(lambda (v)
-          (list (cdr (assoc 'id v)) (ram:fmt-chainage (cdr (assoc 'sta v)) 3)
+          (list (cdr (assoc 'id v)) (ram:fmt-chainage-eq (cdr (assoc 'sta v)) 3)
                 (cdr (assoc 'elev v)) (cdr (assoc 'L v))
                 (* 100.0 (cdr (assoc 'g1 v))) (* 100.0 (cdr (assoc 'g2 v)))
                 (* 100.0 (cdr (assoc 'A v))) (cdr (assoc 'K v)) (cdr (assoc 'type v))
-                (ram:fmt-chainage (cdr (assoc 'bvc v)) 3) (ram:fmt-chainage (cdr (assoc 'evc v)) 3))
+                (ram:fmt-chainage-eq (cdr (assoc 'bvc v)) 3) (ram:fmt-chainage-eq (cdr (assoc 'evc v)) 3))
         ) vcurves)
       )
 
       ;; 13 Cut & Fill Centerline
       (ram:xml-write-sheet fp "13_Cut_and_Fill"
         '("Chainage" "Ground Z" "Formation Z" "Cut Depth (m)" "Fill Height (m)")
-        (mapcar '(lambda (s) (list (ram:fmt-chainage (nth 0 s) 3) (nth 1 s) (nth 2 s) (nth 3 s) (nth 4 s))) samples)
+        (mapcar '(lambda (s) (list (ram:fmt-chainage-eq (nth 0 s) 3) (nth 1 s) (nth 2 s) (nth 3 s) (nth 4 s))) samples)
       )
 
       ;; 14 Validation
       (setq validRows (ram:run-validation))
       (ram:xml-write-sheet fp "14_Validation" '("Severity" "Module" "Message") validRows)
 
-      ;; 15 Cross-Section Areas + Daylight Catch Points
+      ;; 15 Cross-Section Areas + Interpolated Daylight Catch Points
       (setq xsecs (ram:get 'xsec 'sections))
       (ram:xml-write-sheet fp "15_Cross_Sections"
-        '("Chainage" "Ground Z" "Formation Z" "Cut Area (m2)" "Fill Area (m2)" "L-Catch (m)" "R-Catch (m)")
+        '("Chainage" "Ground Z" "Formation Z" "Cut Area (m2)" "Fill Area (m2)" "L-Catch (m)" "L-Catch Z" "R-Catch (m)" "R-Catch Z")
         (mapcar '(lambda (x)
-          (list (ram:fmt-chainage (nth 0 x) 3) (nth 1 x) (nth 2 x) (nth 3 x) (nth 4 x) (nth 5 x) (nth 6 x))
+          (list (ram:fmt-chainage-eq (nth 0 x) 3) (nth 1 x) (nth 2 x) (nth 3 x) (nth 4 x)
+                (nth 5 x) (if (>= (length x) 10) (nth 8 x) (nth 1 x))
+                (nth 6 x) (if (>= (length x) 10) (nth 9 x) (nth 1 x)))
         ) xsecs)
       )
 
       ;; 16 Earthwork Volumes
       (setq vols (ram:get 'xsec 'volumes))
       (ram:xml-write-sheet fp "16_Earthwork_Vol"
-        '("From Sta" "To Sta" "Interval (m)" "Raw Cut (m3)" "Raw Fill (m3)" "Adj Cut (m3)" "Adj Fill (m3)")
+        '("From Sta" "To Sta" "Interval (m)" "Raw Cut (m3)" "Raw Fill (m3)" "Adj Cut (m3)" "Adj Fill (m3)" "Method")
         (mapcar '(lambda (v)
-          (list (ram:fmt-chainage (nth 0 v) 3) (ram:fmt-chainage (nth 1 v) 3)
-                (nth 2 v) (nth 3 v) (nth 4 v) (nth 5 v) (nth 6 v))
+          (list (ram:fmt-chainage-eq (nth 0 v) 3) (ram:fmt-chainage-eq (nth 1 v) 3)
+                (nth 2 v) (nth 3 v) (nth 4 v) (nth 5 v) (nth 6 v)
+                (ram:safe-str (ram:get 'project 'volMethod)))
         ) vols)
       )
 
@@ -219,7 +252,7 @@
       (ram:xml-write-sheet fp "17_Structures"
         '("ID" "Type" "Chainage" "Span (m)" "Invert Z (m)" "Skew (deg)" "Remarks")
         (mapcar '(lambda (st)
-          (list (nth 0 st) (nth 1 st) (ram:fmt-chainage (nth 2 st) 3)
+          (list (nth 0 st) (nth 1 st) (ram:fmt-chainage-eq (nth 2 st) 3)
                 (nth 3 st) (nth 4 st) (nth 5 st) (ram:safe-str (nth 6 st)))
         ) structs)
       )
@@ -228,7 +261,7 @@
       (ram:xml-write-sheet fp "18_Mass_Haul"
         '("From Sta" "To Sta" "Adj Cut (m3)" "Adj Fill (m3)" "Mass Ordinate (m3)")
         (mapcar '(lambda (v)
-          (list (ram:fmt-chainage (nth 0 v) 3) (ram:fmt-chainage (nth 1 v) 3)
+          (list (ram:fmt-chainage-eq (nth 0 v) 3) (ram:fmt-chainage-eq (nth 1 v) 3)
                 (nth 5 v) (nth 6 v) (nth 7 v))
         ) vols)
       )
@@ -279,12 +312,23 @@
   )
 )
 
+(defun ram:csv-quote (val / s )
+  (setq s (ram:safe-str val))
+  (if (or (vl-string-search "," s)
+          (vl-string-search "\"" s)
+          (vl-string-search "\n" s)
+          (vl-string-search "\r" s))
+    (strcat "\"" (ram:replace-all "\"" "\"\"" s) "\"")
+    s
+  )
+)
+
 (defun ram:join-csv (lst / out first )
   (setq out "" first T)
   (foreach item lst
     (if first
-      (progn (setq out item) (setq first nil))
-      (setq out (strcat out "," item))
+      (progn (setq out (ram:csv-quote item)) (setq first nil))
+      (setq out (strcat out "," (ram:csv-quote item)))
     )
   )
   out

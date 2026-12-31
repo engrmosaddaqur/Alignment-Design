@@ -13,18 +13,18 @@ Folder contents:
   - core\            (DataStore, NOD, Layers, Math, Export, Validation)
   - modules\         (Modules 01 through 13)
   - dcl\             (AutoCAD DCL dialog definitions)
-  - menu\            (RAM_Menu.mnu partial dropdown menu)
+  - menu\            (CAD_Tools_RAM.cuix Ribbon/Menu + RAM_Menu.mnu fallback)
   - templates\       (Sample PENZD CSV and .ram project template)
   - docs\            (Install guide, commands, 18-sheet Excel spec)
 
 How to activate inside AutoCAD:
-  1. Open AutoCAD and type OPTIONS -> Files:
-       - Support File Search Path : C:\CAD Tools\Alignment Design
-       - Trusted Locations        : C:\CAD Tools\Alignment Design\...
-     (Or run Register_AutoCAD_Paths.ps1 in the install folder.)
-  2. Type APPLOAD and load:
-       C:\CAD Tools\Alignment Design\RAM_Loader.lsp
-     Add it to the Startup Suite to auto-load every session.
-  3. Optional menu bar: Type MENULOAD and load:
-       C:\CAD Tools\Alignment Design\menu\RAM_Menu.mnu
+  1. Restart AutoCAD after install (paths and auto-load are registered).
+     If needed, run Register_AutoCAD_Paths.ps1 in the install folder.
+  2. When AutoCAD opens, RAM_Loader.lsp auto-loads and adds the
+     "CAD Tools" pull-down Menu Bar item and Ribbon tab automatically.
+     Type RAMMENU anytime to reload or display the CAD Tools menu/Ribbon.
+  3. Manual fallback (if needed):
+       - APPLOAD  -> C:\CAD Tools\Alignment Design\RAM_Loader.lsp
+       - MENULOAD -> C:\CAD Tools\Alignment Design\menu\CAD_Tools_RAM.cuix
+                     (or menu\RAM_Menu.mnu)
   4. Type RAM at the AutoCAD command line to open the Main Panel.

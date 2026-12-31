@@ -5,30 +5,35 @@ Package: **AutoCAD AutoLISP (.lsp) + DCL (.dcl) + Partial Menu (.mnu)**
 Windows Installer Target: **`C:\CAD Tools\Alignment Design\`**
 
 ## Key Capabilities in v1.0
-- **Universal UI Architecture**: Consistent project summary, inline status feedback (`txt_status`), remembered dialog selections, and scale-aware text sizing (`1:500`–`1:2500`).
-- **1-Step Undo & DWG NOD Persistence**: Wraps heavy rebuilds inside `vla-StartUndoMark`/`vla-EndUndoMark`, stores `.ram` project links inside the Drawing Named Object Dictionary (`core/RAM_NOD.lsp`), and auto-reloads on DWG open.
-- **AutoCAD LT Compatibility**: Pure `entmake` layer fallback in `core/RAM_Layers.lsp` alongside Visual LISP helpers.
-- **Duplicate-Safe PENZD Import**: Validates numeric rows, skips blank/comment lines, and supports `Renumber` / `Skip` / `Replace` policies.
-- **Breaklines, Spatial Grid Index & Continuous Contours**: Constrained breakline diagonal flipping, spatial grid lookup for fast surface sampling, ray-cast boundary clipping, and joined contour `LWPOLYLINE` entities.
-- **Exact Transition Geometry, Gauge Widening & ROW**: Asymmetric cubic parabola `Ls_in`/`Ls_out`, exact `CS->ST` exit-transition azimuth rotation (`θ = x²/(2·R·Ls)`), gauge widening calculation, and Left/Right ROW offset polylines.
-- **Cross-Sections, Mass-Haul & Paper-Space Sheets**: Daylight catch points, shrinkage/swell earthwork factors, cumulative Mass-Haul Diagram (`RAMMASS`), and Paper-Space A1/A3 dual-viewport Layout tabs (`RAMSHEET`).
-- **Structures & Turnouts Register (Module 13)**: Editable bridges, culverts, level crossings, and turnouts register plotting diamond plan markers (`RAMSTR`).
-- **18-Sheet Excel Export + Optional `.xlsx` Bridge**: Native SpreadsheetML XML workbook including Left/Right formation & ROW pegging schedule, gauge widening, rail levels, catch points, structures, and mass-haul schedule.
+- **Universal UI & AutoCAD LT Safety**: Consistent DCL dialogs with 1-step Undo safety, DWG Named Object Dictionary persistence (`core/RAM_NOD.lsp`), and pure `entmake` fallbacks for layers, tables, and attributed structure blocks.
+- **Survey, Multi-Pass Breaklines & Spatial Grid**: Duplicate-safe PENZD import, converged multi-pass breakline flipping, negative-coordinate-safe `ram:floor` spatial grid index, and joined contour `LWPOLYLINE` entities.
+- **Alignment Geometry, Multi-Track & Station Equations**: Asymmetric cubic parabola transitions, exact `CS->ST` exit-transition azimuth rotation, parallel second-line centerline (`RAMTRACK2`), and realignment station equations (`RAMSTAEQ`).
+- **Cant, Gauge Widening, ROW & Engineering Validation**: Independent BG/MG cant & `Vmax` check, gauge widening, full Left/Right ROW E/N pegging coordinates, ruling gradient (`1:N`), vertical `K`-value, reverse-curve straight, turnout-on-curve conflicts, and bridge/culvert clearance checks.
+- **Full Railway Cross-Sections, Mass-Haul & Framed Layouts**: Linearly interpolated daylight catch points, ballast prism with cant tilt, side drains, deep-cut benching, Prismoidal earthwork volumes, cumulative Mass-Haul Diagram, framed/rotated/locked A1/A3 Plan & Profile layouts with Match Lines (`RAMSHEET`), and Cross-Section sheet layouts (`RAMXSHEET`).
+- **Attributed Structures & Turnouts (Module 13)**: Pure `entmake` blocks (`RAM_BRG`, `RAM_CULV`, `RAM_LC`, `RAM_TO`, `RAM_STN`) oriented along alignment azimuth on Plan View, auto-projected onto Profile View, with turnout fouling-point calculation.
+- **18-Sheet Excel, LandXML 1.2 & KML Export**: Native SpreadsheetML XML workbook covering setting-out (incl. full L/R ROW E/N), cant + `Vmax`, catch-point elevations, Prismoidal volumes, structures, and mass-haul schedule, plus **LandXML 1.2** (`RAMLANDXML`) and approximate Google Earth **KML** (`RAMKML`) interoperability.
+- **One-Click Sample Project (`RAMDEMO`)**: Instantly loads 25 survey points, TIN surface, 4 PIs with asymmetric cubic parabola transitions, 3 PVIs, and 3 sample structures to explore Plan, Profile, Cross-Sections, Mass-Haul, and exports right away.
+- **Grade Compensation & Coordination Checks**: Validates BG (`0.04% * D`) / MG (`0.03% * D`) grade compensation on curves and flags vertical curves overlapping horizontal curves, bridges, or turnouts.
 
 ## Option A — Windows `.exe` Installer (Recommended)
-1. Download **`Railway_Alignment_Master_Setup_v1.0.exe`** from your repository's **GitHub Actions** artifact or **Releases** page.
-2. Run the `.exe` installer. It extracts **all** program folders and files directly into:
+1. Download **`Railway_Alignment_Master_Setup_v1.0.exe`** from your repository's **GitHub Actions** artifact or **Releases** page (built after `tests/validate_geometry.mjs` passes).
+2. Run the `.exe` installer (branded with `RAM_Icon.ico`). It extracts all folders and files directly into:
    ```text
    C:\CAD Tools\Alignment Design\
    ```
-   (Containing `RAM_Loader.lsp`, `config\`, `core\`, `modules\`, `dcl\`, `menu\`, `templates\`, and `docs\`.)
-3. Open AutoCAD and type `OPTIONS` -> **Files**:
-   - Add `C:\CAD Tools\Alignment Design` to **Support File Search Path**.
-   - Add `C:\CAD Tools\Alignment Design\...` to **Trusted Locations**.
-   *(Or run the included `Register_AutoCAD_Paths.ps1` helper inside the install folder if desired.)*
-4. Run `APPLOAD` -> select `C:\CAD Tools\Alignment Design\RAM_Loader.lsp` (add to **Startup Suite** to load automatically).
-5. *(Optional)* Run `MENULOAD` -> load `C:\CAD Tools\Alignment Design\menu\RAM_Menu.mnu` to add the **Railway Master** dropdown menu in AutoCAD.
-6. Type **`RAM`** on the AutoCAD Command Line to launch the Main Control Panel.
+3. Leave **"Register install folder & AutoCAD auto-load (recommended)"** checked on the final wizard screen—this adds `C:\CAD Tools\Alignment Design` to Support/Trusted Paths and registers an HKCU AutoCAD `Applications\RailwayAlignmentMaster` demand-load key so `RAM` auto-loads on startup (and removes everything cleanly on uninstall).
+4. Restart AutoCAD — `RAM_Loader.lsp` auto-loads **`menu\CAD_Tools_RAM.cuix`** (with automatic fallback to **`menu\RAM_Menu.mnu`**), adding a **`CAD Tools`** pull-down menu on the Menu Bar and a **`CAD Tools`** Ribbon tab with 5 grouped panels. *(Type **`RAMMENU`** anytime to reload or turn them back on.)*
+5. Type **`RAM`** on the AutoCAD Command Line to launch the Main Control Panel (or **`RAMDEMO`** to load the sample corridor immediately).
+
+### Enterprise / Silent IT Deployment
+Deploy silently across multiple engineering workstations using standard Inno Setup switches. The **`registeracad`** task is enabled by default and automatically runs `Register_AutoCAD_Paths.ps1` even in `/VERYSILENT` mode so Support/Trusted Paths and demand-load keys are configured:
+```powershell
+.\Railway_Alignment_Master_Setup_v1.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+```
+To override the target folder or explicitly skip AutoCAD registry registration:
+```powershell
+.\Railway_Alignment_Master_Setup_v1.0.exe /VERYSILENT /NORESTART /DIR="C:\CAD Tools\Alignment Design" /TASKS="!registeracad"
+```
 
 ## Option B — Manual Copy
-Copy the contents inside `Railway_Alignment_Master\` directly into `C:\CAD Tools\Alignment Design\`, then follow steps 3–6 above.
+Copy the contents inside `Railway_Alignment_Master\` directly into `C:\CAD Tools\Alignment Design\`, then run `Register_AutoCAD_Paths.ps1` (or configure `OPTIONS` -> **Files** and `APPLOAD` manually).

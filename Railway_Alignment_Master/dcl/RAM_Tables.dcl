@@ -9,11 +9,13 @@ ram_tables_export : dialog {
   }
 
   : row {
-    : button { key = "btn_acad";  label = "Insert AutoCAD Table"; }
-    : button { key = "btn_csv";   label = "Export CSV"; }
-    : button { key = "btn_excel"; label = "Export 18-Sheet Excel"; is_default = true; }
-    : button { key = "btn_xlsx";  label = ".xlsx Bridge"; }
-    : button { key = "btn_valid"; label = "Validate"; }
+    : button { key = "btn_acad";    label = "Insert Table"; }
+    : button { key = "btn_csv";     label = "CSV"; }
+    : button { key = "btn_excel";   label = "18-Sheet Excel"; is_default = true; }
+    : button { key = "btn_xlsx";    label = ".xlsx Bridge"; }
+    : button { key = "btn_landxml"; label = "LandXML"; }
+    : button { key = "btn_kml";     label = "KML"; }
+    : button { key = "btn_valid";   label = "Validate"; }
     : cancel_button { key = "cancel"; label = "Close"; is_cancel = true; }
   }
 }

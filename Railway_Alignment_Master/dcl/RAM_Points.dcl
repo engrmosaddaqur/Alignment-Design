@@ -6,8 +6,9 @@ ram_survey_import : dialog {
   : boxed_column {
     label = "Source Data";
     : row {
-      : edit_box { key = "ed_src_file"; label = "Source File:"; edit_width = 44; }
+      : edit_box { key = "ed_src_file"; label = "Source File:"; edit_width = 36; }
       : button   { key = "btn_browse";  label = "Browse..."; }
+      : button   { key = "btn_sample";  label = "Sample CSV"; }
     }
     : row {
       : popup_list { key = "pop_format"; label = "Format:";     width = 12; }

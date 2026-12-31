@@ -73,6 +73,7 @@
       "core/RAM_DynamicUpdate.lsp"
       "core/RAM_Validation.lsp"
       "core/RAM_Export.lsp"
+      "core/RAM_Exchange.lsp"
       "modules/01_ProjectManager.lsp"
       "modules/02_SurveyPoints.lsp"
       "modules/03_PointGroups.lsp"
@@ -86,6 +87,9 @@
       "modules/11_TablesReports.lsp"
       "modules/12_CrossSectionSheets.lsp"
       "modules/13_Structures.lsp"
+      "modules/14_DemoLoader.lsp"
+      "modules/15_UserHelpers.lsp"
+      "modules/16_LabelManager.lsp"
     )
   )
   (setq ok T)
@@ -98,16 +102,114 @@
     (progn
       (ram:init-state)
       (if (fboundp 'ram:nod-autoload-check) (ram:nod-autoload-check))
+      (vl-catch-all-apply 'ram:ensure-cadtools-ui (list nil))
       (princ "\n==========================================================")
       (princ "\n  Railway Alignment Master v1.0 loaded successfully.")
       (princ "\n  Developer : Mosaddaq")
       (princ (strcat "\n  Root Path : " *RAM:ROOT*))
+      (princ "\n  Menu/Tab  : CAD Tools (type RAMMENU to reload)")
       (princ "\n  Type RAM to open the Main Control Panel.")
       (princ "\n==========================================================\n")
     )
     (princ "\n[RAM WARNING] One or more files failed to load. Check paths above.\n")
   )
   ok
+)
+
+;; ---------------------------------------------------------------------------
+;; Auto-load "CAD Tools" Menu Bar pull-down + Ribbon Tab (CUIX with MNU fallback)
+;; ---------------------------------------------------------------------------
+(defun ram:menubar-has-cadtools ( / acadObj mBar found )
+  (setq found nil)
+  (vl-catch-all-apply
+    '(lambda ()
+       (setq acadObj (vlax-get-acad-object))
+       (setq mBar (vla-get-MenuBar acadObj))
+       (vlax-for item mBar
+         (if (wcmatch (strcase (vla-get-Name item)) "*CAD TOOLS*")
+           (setq found T)
+         )
+       )
+     )
+  )
+  found
+)
+
+(defun ram:insert-cadtools-menubar ( / acadObj mGroups mg menus popItem mBar cnt err )
+  (setq err
+    (vl-catch-all-apply
+      '(lambda ()
+         (setq acadObj (vlax-get-acad-object))
+         (setq mGroups (vla-get-MenuGroups acadObj))
+         (setq mg      (vla-Item mGroups "CADTOOLS_RAM"))
+         (setq menus   (vla-get-Menus mg))
+         (setq popItem (vla-Item menus 0))
+         (setq mBar    (vla-get-MenuBar acadObj))
+         (setq cnt     (vla-get-Count mBar))
+         (vla-InsertInMenuBar popItem (if (> cnt 1) (1- cnt) cnt))
+       )
+    )
+  )
+  (if (vl-catch-all-error-p err)
+    (vl-catch-all-apply 'menucmd (list "P11=+CADTOOLS_RAM.CADTOOLS_POP"))
+  )
+)
+
+(defun ram:ensure-cadtools-ui ( forceReload / groupName cuixPath mnuPath oldCmd oldFile loadedNow )
+  (setq groupName "CADTOOLS_RAM")
+  (setq cuixPath  (ram:path "menu/CAD_Tools_RAM.cuix"))
+  (setq mnuPath   (ram:path "menu/RAM_Menu.mnu"))
+  (setq oldCmd    (getvar "CMDECHO"))
+  (setq oldFile   (getvar "FILEDIA"))
+  (setq loadedNow nil)
+  (vl-catch-all-apply 'setvar (list "CMDECHO" 0))
+  (vl-catch-all-apply 'setvar (list "FILEDIA" 0))
+
+  (if (and forceReload (menugroup groupName))
+    (vl-catch-all-apply 'command (list "_.-menuunload" groupName))
+  )
+
+  ;; Try partial CUIX first (adds both CAD Tools Menu Bar & Ribbon Tab)
+  (if (and (not (menugroup groupName)) (findfile cuixPath))
+    (progn
+      (vl-catch-all-apply 'command (list "_.-menuload" cuixPath))
+      (if (menugroup groupName) (setq loadedNow T))
+    )
+  )
+
+  ;; Fallback to MNU (AutoCAD compiles natively for its exact version)
+  (if (and (not (menugroup groupName)) (findfile mnuPath))
+    (progn
+      (vl-catch-all-apply 'command (list "_.-menuload" mnuPath))
+      (if (menugroup groupName) (setq loadedNow T))
+    )
+  )
+
+  ;; Show Menu Bar & dock "CAD Tools" pull-down if not already visible
+  (if (menugroup groupName)
+    (progn
+      (if (and (or loadedNow forceReload)
+               (numberp (getvar "MENUBAR"))
+               (= (getvar "MENUBAR") 0))
+        (vl-catch-all-apply 'setvar (list "MENUBAR" 1))
+      )
+      (if (not (ram:menubar-has-cadtools))
+        (ram:insert-cadtools-menubar)
+      )
+      (if (and forceReload
+               (numberp (getvar "RIBBONSTATE"))
+               (= (getvar "RIBBONSTATE") 0))
+        (vl-catch-all-apply 'command (list "_.RIBBON"))
+      )
+      (if (or loadedNow forceReload)
+        (princ "\n[RAM] 'CAD Tools' Menu Bar & Ribbon Tab loaded.")
+      )
+    )
+  )
+
+  (vl-catch-all-apply 'setvar (list "FILEDIA" oldFile))
+  (vl-catch-all-apply 'setvar (list "CMDECHO" oldCmd))
+  (princ)
 )
 
 (defun ram:len-str (lst / )
@@ -162,6 +264,9 @@
               )
             )
             (set_tile "txt_dirty_state" (ram:dirty-summary-text))
+            (set_tile "txt_next_step"
+              (if (fboundp 'ram:next-step-info) (car (ram:next-step-info)) "Ready.")
+            )
 
             (action_tile "btn_m01"    "(done_dialog 1)")
             (action_tile "btn_m02"    "(done_dialog 2)")
@@ -176,6 +281,16 @@
             (action_tile "btn_m11"    "(done_dialog 11)")
             (action_tile "btn_m12"    "(done_dialog 12)")
             (action_tile "btn_m13"    "(done_dialog 13)")
+
+            (action_tile "btn_next_step" "(done_dialog 30)")
+            (action_tile "btn_demo"      "(done_dialog 31)")
+            (action_tile "btn_spot"      "(done_dialog 32)")
+            (action_tile "btn_xml"       "(done_dialog 33)")
+            (action_tile "btn_find"      "(done_dialog 34)")
+            (action_tile "btn_info"      "(done_dialog 35)")
+            (action_tile "btn_layers"    "(done_dialog 36)")
+            (action_tile "btn_pdf"       "(done_dialog 37)")
+            (action_tile "btn_help"      "(done_dialog 38)")
 
             (action_tile "btn_upd_sel"   "(done_dialog 21)")
             (action_tile "btn_upd_align" "(done_dialog 22)")
@@ -209,6 +324,15 @@
               ((= result 23) (ram:rebuild-profile))
               ((= result 24) (ram:rebuild-all))
               ((= result 25) (ram:print-validation-report))
+              ((= result 30) (if (fboundp 'ram:run-next-step) (ram:run-next-step)))
+              ((= result 31) (if (fboundp 'ram:load-demo-project) (ram:load-demo-project)))
+              ((= result 32) (if (fboundp 'c:RAMSPOT) (c:RAMSPOT)))
+              ((= result 33) (if (fboundp 'c:RAMLANDXML) (c:RAMLANDXML)))
+              ((= result 34) (if (fboundp 'ram:dlg-find-chainage) (ram:dlg-find-chainage)))
+              ((= result 35) (if (fboundp 'ram:cmd-live-inquiry) (ram:cmd-live-inquiry)))
+              ((= result 36) (if (fboundp 'ram:dlg-layer-toggle) (ram:dlg-layer-toggle)))
+              ((= result 37) (if (fboundp 'ram:cmd-batch-pdf) (ram:cmd-batch-pdf)))
+              ((= result 38) (if (fboundp 'ram:dlg-quick-help) (ram:dlg-quick-help)))
               (T             (setq loopFlag nil))
             )
           )
@@ -237,10 +361,16 @@
 (defun c:RAMTBL      () (ram:dlg-tables-export) (princ))
 (defun c:RAMXSEC     () (ram:dlg-xsec-sheets) (princ))
 (defun c:RAMSHEET    () (ram:with-undo 'ram:create-paper-space-layouts) (princ))
+(defun c:RAMXSHEET   () (ram:with-undo 'ram:create-xsec-layouts) (princ))
 (defun c:RAMMASS     () (ram:with-undo 'ram:draw-mass-haul-diagram) (princ))
+(defun c:RAMTRACK2   () (ram:with-undo 'ram:ha-draw-parallel-track) (princ))
+(defun c:RAMSTAEQ    () (ram:ha-add-station-eq) (princ))
 (defun c:RAMSTR      () (ram:dlg-structures) (princ))
+(defun c:RAMDEMO     () (ram:load-demo-project) (princ))
 (defun c:RAMBUILD    () (ram:rebuild-all) (princ))
 (defun c:RAMVALID    () (ram:print-validation-report) (princ))
+(defun c:RAMMENU     () (ram:ensure-cadtools-ui T) (princ))
+(defun c:RM          () (c:RAM))
 
 (ram:bootstrap)
 (princ)

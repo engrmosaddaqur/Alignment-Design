@@ -78,7 +78,7 @@
            (ram:set 'bands 'list bands)
            (ram:set 'bands 'elevPrec ePrec)
            (ram:set 'bands 'chainPrec cPrec)
-           (ram:prof-draw-view)
+           (ram:with-undo 'ram:prof-draw-view)
            (setq loop nil)
           )
         )

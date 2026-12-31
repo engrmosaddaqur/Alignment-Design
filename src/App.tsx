@@ -20,8 +20,11 @@ import { CodeViewer } from './components/CodeViewer';
 import { DclPreview } from './components/DclPreview';
 import { WorkflowView } from './components/WorkflowView';
 import { SetupView } from './components/SetupView';
+import { DemoPreview } from './components/DemoPreview';
+import { CadUiSimulator } from './components/CadUiSimulator';
 
-type TabKey = 'files' | 'dialogs' | 'workflow' | 'setup';
+type TabKey = 'files' | 'dialogs' | 'preview' | 'workflow' | 'setup';
+type PreviewMode = 'ui' | 'corridor';
 
 function renderFileIcon(kind: PackageFile['kind']) {
   if (kind === 'csv') return <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 shrink-0" />;
@@ -34,7 +37,8 @@ export default function App() {
   const allFiles = useMemo(() => getPackageFiles(), []);
   const folderGroups = useMemo(() => getFolderGroups(allFiles), [allFiles]);
 
-  const [activeTab, setActiveTab] = useState<TabKey>('files');
+  const [activeTab, setActiveTab] = useState<TabKey>('preview');
+  const [previewMode, setPreviewMode] = useState<PreviewMode>('ui');
   const [selectedPath, setSelectedPath] = useState<string>('RAM_Loader.lsp');
   const [query, setQuery] = useState<string>('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -100,6 +104,7 @@ export default function App() {
               [
                 ['files', 'Files'],
                 ['dialogs', 'Dialogs'],
+                ['preview', 'Preview'],
                 ['workflow', 'Workflow'],
                 ['setup', 'Setup'],
               ] as const
@@ -227,6 +232,59 @@ export default function App() {
         )}
 
         {activeTab === 'dialogs' && <DclPreview onOpenFile={handleOpenFile} />}
+
+        {activeTab === 'preview' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="text-lg font-semibold text-slate-900">
+                  {previewMode === 'ui'
+                    ? 'AutoCAD UI Architecture — CAD Tools Menu, Ribbon & RAM Panel'
+                    : 'Interactive Corridor Preview (Plan, Profile, X-Section, Cant & Mass-Haul)'}
+                </h1>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  {previewMode === 'ui'
+                    ? 'Click any menu item, Ribbon button, or dialog action to test the workflow and inspect its AutoLISP/DCL source.'
+                    : 'Mirrors modules/14_DemoLoader.lsp (RAMDEMO) across all engineering views.'}
+                </p>
+              </div>
+              <div className="inline-flex rounded-md border border-slate-300 bg-white overflow-hidden text-xs font-medium shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode('ui')}
+                  className={`px-3.5 py-1.5 cursor-pointer transition-colors ${
+                    previewMode === 'ui'
+                      ? 'bg-blue-700 text-white'
+                      : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  UI Architecture
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode('corridor')}
+                  className={`px-3.5 py-1.5 border-l border-slate-300 cursor-pointer transition-colors ${
+                    previewMode === 'corridor'
+                      ? 'bg-blue-700 text-white'
+                      : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  Corridor Graphics
+                </button>
+              </div>
+            </div>
+
+            {previewMode === 'ui' ? (
+              <CadUiSimulator
+                onOpenFile={handleOpenFile}
+                onOpenDialogs={() => setActiveTab('dialogs')}
+                onOpenCorridor={() => setPreviewMode('corridor')}
+              />
+            ) : (
+              <DemoPreview />
+            )}
+          </div>
+        )}
 
         {activeTab === 'workflow' && (
           <WorkflowView files={allFiles} onOpenFile={handleOpenFile} />

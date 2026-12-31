@@ -159,7 +159,7 @@
   )
 )
 
-(defun ram:dlg-survey-import ( / dclFile dclId fPath delim skipHdr dupPol act res imported errs )
+(defun ram:dlg-survey-import ( / dclFile dclId fPath delim skipHdr dupPol act res imported errs msg )
   (setq dclFile (ram:path "dcl/RAM_Points.dcl"))
   (setq fPath (ram:path "templates/Sample_Survey_PENZD.csv"))
   (setq delim "," skipHdr T dupPol "Renumber")
@@ -184,6 +184,10 @@
 
       (action_tile "btn_browse"
         "(setq fPath (getfiled \"Select Survey CSV / TXT\" (ram:pref-get 'lastFolder) \"csv;txt\" 4))
+         (if fPath (progn (set_tile \"ed_src_file\" fPath) (ram:refresh-import-preview fPath delim skipHdr)))"
+      )
+      (action_tile "btn_sample"
+        "(setq fPath (ram:ensure-sample-csv))
          (if fPath (progn (set_tile \"ed_src_file\" fPath) (ram:refresh-import-preview fPath delim skipHdr)))"
       )
       (action_tile "pop_delim"
@@ -220,14 +224,55 @@
           (ram:mark-dirty 'points)
           (ram:draw-survey-points)
           (if (> (length errs) 0)
-            (alert (strcat "Imported " (itoa (length imported)) " points with "
-                           (itoa (length errs)) " note(s):\n" (car errs)))
+            (progn
+              (setq msg (ram:format-import-report (length imported) errs))
+              (princ (strcat "\n" msg "\n"))
+              (alert msg)
+            )
             (princ (strcat "\n[RAM] Imported " (itoa (length imported)) " clean PENZD points."))
           )
         )
       )
     )
   )
+)
+
+(defun ram:format-import-report (okCount errs / shown lines more )
+  (setq shown 0 lines "")
+  (foreach e errs
+    (if (< shown 10)
+      (progn
+        (setq lines (strcat lines "\n  - " e))
+        (setq shown (1+ shown))
+      )
+    )
+  )
+  (setq more (- (length errs) shown))
+  (if (> more 0)
+    (setq lines (strcat lines "\n  ... and " (itoa more) " more row note(s)."))
+  )
+  (strcat "Imported " (itoa okCount) " valid point(s) with "
+          (itoa (length errs)) " note(s) / bad row(s):" lines)
+)
+
+(defun ram:ensure-sample-csv ( / p fp )
+  (setq p (ram:path "templates/Sample_Survey_PENZD.csv"))
+  (if (not (findfile p))
+    (progn
+      (setq p (strcat (vl-string-right-trim "\\/" (getvar "DWGPREFIX")) "\\RAM_Sample_PENZD.csv"))
+      (setq fp (open p "w"))
+      (if fp
+        (progn
+          (write-line "P,E,N,Z,D" fp)
+          (write-line "1,1000.000,2000.000,12.450,GL" fp)
+          (write-line "2,1050.000,2005.000,12.780,GL" fp)
+          (write-line "3,1100.000,2012.000,13.100,CL" fp)
+          (close fp)
+        )
+      )
+    )
+  )
+  p
 )
 
 (defun ram:refresh-import-preview (fPath delim skipHdr / pts shown )

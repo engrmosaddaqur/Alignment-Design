@@ -33,8 +33,26 @@
         (cons 'rowOffset 15.0)
         (cons 'cutFactor 0.90)
         (cons 'fillFactor 1.10)
+        (cons 'rulingGradDen 150.0)
+        (cons 'minVerticalK 120.0)
+        (cons 'minReverseStraight 50.0)
+        (cons 'doubleTrackSpacing 4.725)
+        (cons 'ballastThickness 0.35)
+        (cons 'ballastTopWidth 3.50)
+        (cons 'cessWidth 0.90)
+        (cons 'drainDepth 0.60)
+        (cons 'drainWidth 0.80)
+        (cons 'benchHeight 6.0)
+        (cons 'benchWidth 2.0)
+        (cons 'volMethod "Prismoidal")
         (cons 'elevPrec 3)
         (cons 'chainPrec 3)
+        (cons 'drawnBy "Mosaddaq")
+        (cons 'checkedBy "")
+        (cons 'approvedDate "")
+        (cons 'utmZone "46N")
+        (cons 'originLat 23.8103)
+        (cons 'originLon 90.4125)
       )
     )
     (cons 'points
@@ -100,6 +118,10 @@
         (cons 'keyStations '())
         (cons 'sourceHandle nil)
         (cons 'overlapWarnings '())
+        ;; Each: (rawBackSta aheadSta label)
+        (cons 'stationEquations '())
+        (cons 'autoTrack2 nil)
+        (cons 'track2Side "Left")
       )
     )
     (cons 'chainage
@@ -156,6 +178,10 @@
       (list
         (cons 'halfWidth 20.0)
         (cons 'step 2.0)
+        (cons 'gridOrigin nil)
+        (cons 'gridCols 4)
+        (cons 'gridDx 70.4)
+        (cons 'gridDy 38.0)
         (cons 'sections '()) ;; (sta gl dl cutArea fillArea leftCatch rightCatch pts)
         (cons 'volumes '())  ;; (staFrom staTo dist cutVol fillVol adjCut adjFill massOrd)
       )
@@ -164,6 +190,8 @@
       (list
         (cons 'sheetSize "A1")
         (cons 'spanLength 500.0)
+        (cons 'xsecCols 2)
+        (cons 'xsecRows 2)
       )
     )
     (cons 'bands
@@ -220,15 +248,77 @@
   val
 )
 
-(defun ram:save-ram-file (filePath / fp bakPath )
+(defun ram:recent-file ( / root )
+  (setq root (if (and (boundp '*RAM:ROOT*) *RAM:ROOT*) (vl-string-right-trim "\\/" *RAM:ROOT*) (vl-string-right-trim "\\/" (getvar "DWGPREFIX"))))
+  (strcat root "\\recent_projects.txt")
+)
+
+(defun ram:recent-load ( / rf fp line out )
+  (setq rf (ram:recent-file) out '())
+  (if (findfile rf)
+    (progn
+      (setq fp (open rf "r"))
+      (if fp
+        (progn
+          (while (setq line (read-line fp))
+            (setq line (vl-string-trim " \t\r" line))
+            (if (and (> (strlen line) 0) (not (member line out)))
+              (setq out (cons line out))
+            )
+          )
+          (close fp)
+        )
+      )
+    )
+  )
+  (reverse out)
+)
+
+(defun ram:recent-add (filePath / items out cnt fp rf )
+  (if (and filePath (> (strlen filePath) 0))
+    (progn
+      (setq items (cons filePath (vl-remove filePath (ram:recent-load))))
+      (setq out '() cnt 0)
+      (foreach p items
+        (if (< cnt 5)
+          (progn
+            (setq out (cons p out))
+            (setq cnt (1+ cnt))
+          )
+        )
+      )
+      (setq out (reverse out))
+      (setq rf (ram:recent-file))
+      (setq fp (open rf "w"))
+      (if fp
+        (progn
+          (foreach p out (write-line p fp))
+          (close fp)
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+(defun ram:backup-project ( / fPath bakPath )
+  (setq fPath (ram:get 'project 'filePath))
+  (if (and fPath (> (strlen fPath) 0) (findfile fPath))
+    (progn
+      (setq bakPath (strcat fPath ".bak"))
+      (if (findfile bakPath) (vl-file-delete bakPath))
+      (vl-file-copy fPath bakPath)
+      T
+    )
+    nil
+  )
+)
+
+(defun ram:save-ram-file (filePath / fp )
   (if (and filePath (> (strlen filePath) 0))
     (progn
       (if (findfile filePath)
-        (progn
-          (setq bakPath (strcat filePath ".bak"))
-          (if (findfile bakPath) (vl-file-delete bakPath))
-          (vl-file-copy filePath bakPath)
-        )
+        (ram:backup-project)
       )
       (setq fp (open filePath "w"))
       (if fp
@@ -239,6 +329,7 @@
           (write-line "" fp)
           (close fp)
           (ram:set 'project 'filePath filePath)
+          (ram:recent-add filePath)
           (if (fboundp 'ram:nod-save-link) (ram:nod-save-link filePath))
           T
         )
@@ -261,6 +352,7 @@
             (progn
               (setq *RAM:DATA* loaded)
               (ram:set 'project 'filePath filePath)
+              (ram:recent-add filePath)
               (if (fboundp 'ram:nod-save-link) (ram:nod-save-link filePath))
               T
             )

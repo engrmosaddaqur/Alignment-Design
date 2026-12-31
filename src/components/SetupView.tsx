@@ -8,26 +8,41 @@ interface SetupViewProps {
 
 const COMMANDS = [
   ['RAM', 'Open Main Control Panel (v1.0 Universal UI)', 'RAM_Loader.lsp'],
-  ['RAMPROJ', '01 Project Manager (Scale, Units, Format, Slopes, Save)', 'modules/01_ProjectManager.lsp'],
+  ['RAMPROJ', '01 Project Manager (Scale, Criteria, Title Block, Georef, Save)', 'modules/01_ProjectManager.lsp'],
   ['RAMIMP', '02 Survey Point Import (Duplicate-Safe PENZD CSV / TXT)', 'modules/02_SurveyPoints.lsp'],
   ['RAMPTS', '02 Survey Point Manager (Find / Pick & Edit)', 'modules/02_SurveyPoints.lsp'],
   ['RAMEDITPT', 'Pick & edit nearest survey point Z / Description directly', 'modules/02_SurveyPoints.lsp'],
   ['RAMGRP', '03 Point Group Manager', 'modules/03_PointGroups.lsp'],
-  ['RAMSRF', '04 TIN Surface, Breaklines, Spatial Grid & Continuous Contours', 'modules/04_SurfaceManager.lsp'],
+  ['RAMSRF', '04 TIN Surface, Multi-Pass Breaklines, Spatial Grid & Contours', 'modules/04_SurfaceManager.lsp'],
+  ['RAMSPOT', '04 Spot Elevation & Terrain Slope Grid Labels on TIN Surface', 'modules/04_SurfaceManager.lsp'],
   ['RAMHA', '05 Horizontal Alignment (Asymmetric Cubic / Ghost Preview)', 'modules/05_HorizontalAlign.lsp'],
-  ['RAMGEO', '06 Geometry Editor (Ls In/Out, Move PI, Validate)', 'modules/06_GeometryEditor.lsp'],
+  ['RAMTRACK2', '05 Parallel Second-Line Track Centerline (Auto-Updates)', 'modules/05_HorizontalAlign.lsp'],
+  ['RAMSTAEQ', '05 Add Realignment Station Equation (Back = Ahead)', 'modules/05_HorizontalAlign.lsp'],
+  ['RAMGEO', '06 Geometry Editor (Ls In/Out, Insert/Move/Delete PI)', 'modules/06_GeometryEditor.lsp'],
   ['RAMCANT', '07 Chainage, Cant, Gauge Widening & ROW Offset Manager', 'modules/07_ChainageCant.lsp'],
   ['RAMCANTDIAG', 'Draw Cant Runoff Diagram in AutoCAD Model Space', 'modules/07_ChainageCant.lsp'],
-  ['RAMPROF', '08 Ground Surface Profile & Auto Structure Markers', 'modules/08_ProfileDesign.lsp'],
+  ['RAMPROF', '08 Ground Profile (Grid, Elev Labels, PVI Tangents, 1:N GRAD, RL)', 'modules/08_ProfileDesign.lsp'],
   ['RAMVA', '09 Vertical Alignment Designer (PVI / Pick on Profile)', 'modules/09_VerticalAlign.lsp'],
-  ['RAMBAND', '10 Profile Data Band Manager (incl. Rail Level)', 'modules/10_DataBands.lsp'],
-  ['RAMTBL', '11 Engineering Tables & 18-Sheet Excel / .xlsx Bridge', 'modules/11_TablesReports.lsp'],
-  ['RAMXSEC', '12 Cross-Sections, Catch Points, Volumes & Mass-Haul', 'modules/12_CrossSectionSheets.lsp'],
-  ['RAMSHEET', 'Generate Paper-Space A1 / A3 Dual-Viewport Layout Tabs', 'modules/12_CrossSectionSheets.lsp'],
+  ['RAMBAND', '10 Profile Data Band Manager (BG/MG Rail Level, Undo-Safe)', 'modules/10_DataBands.lsp'],
+  ['RAMTBL', '11 Engineering Tables, 18-Sheet Excel, LandXML & KML', 'modules/11_TablesReports.lsp'],
+  ['RAMXSEC', '12 Cross-Sections (Auto-Range, Hatch, Ballast, Prismoidal)', 'modules/12_CrossSectionSheets.lsp'],
+  ['RAMSHEET', 'Framed, Rotated A1/A3 P&P Layouts + Earthwork Summary Box', 'modules/12_CrossSectionSheets.lsp'],
+  ['RAMXSHEET', 'Automated A1 / A3 Cross-Section Layouts (Synced Viewport Grid)', 'modules/12_CrossSectionSheets.lsp'],
   ['RAMMASS', 'Draw Cumulative Mass-Haul Diagram in Model Space', 'modules/12_CrossSectionSheets.lsp'],
-  ['RAMSTR', '13 Structures & Turnouts Register (Plan Diamond Markers)', 'modules/13_Structures.lsp'],
+  ['RAMSTR', '13 Structures & Turnouts (Attributed Blocks, Plan + Profile)', 'modules/13_Structures.lsp'],
+  ['RAMLANDXML', 'Export LandXML 1.2 (Deduped TIN, True Line/Spiral/Curve & PVIs)', 'core/RAM_Exchange.lsp'],
+  ['RAMXMLIN', 'Import LandXML 1.2 (<P> Survey Points & <PVI>/<ParaCurve> Profile)', 'core/RAM_Exchange.lsp'],
+  ['RAMKML', 'Export Google Earth KML centerline & structure pins (approx)', 'core/RAM_Exchange.lsp'],
+  ['RAMDEMO', 'Load sample corridor (25 pts, TIN, PIs, PVIs, structures)', 'modules/14_DemoLoader.lsp'],
   ['RAMBUILD', 'Rebuild All dynamic layers and data (1-Step Undo Safe)', 'core/RAM_DynamicUpdate.lsp'],
-  ['RAMVALID', 'Print full v1.0 design validation report', 'core/RAM_Validation.lsp'],
+  ['RAMVALID', 'Print v1.0 report (Vmax, Grade Comp, K, Overlaps + Fix hints)', 'core/RAM_Validation.lsp'],
+  ['RAMMENU', 'Reload CAD Tools Menu Bar pull-down & Ribbon tab (.cuix/.mnu)', 'RAM_Loader.lsp'],
+  ['RM', 'Short alias to open the RAM Main Control Panel', 'RAM_Loader.lsp'],
+  ['RAMFIND', 'Jump/Zoom to Plan, Profile, or X-Section at entered Chainage', 'modules/15_UserHelpers.lsp'],
+  ['RAMINFO', 'Click in Plan View for live Chainage/Offset/GL/RL/Cant readout', 'modules/15_UserHelpers.lsp'],
+  ['RAMLAY', 'One-click show/hide Layer Visibility Toggle dialog', 'modules/15_UserHelpers.lsp'],
+  ['RAMPLOT', 'Batch export all RAM_PP_* / RAM_XS_* layouts to PDF', 'modules/15_UserHelpers.lsp'],
+  ['RAMHELP', 'Built-in Quick Reference & Command Cheat-Sheet dialog', 'modules/15_UserHelpers.lsp'],
 ];
 
 export const SetupView: React.FC<SetupViewProps> = ({ onDownloadZip, onOpenFile }) => {
@@ -40,8 +55,8 @@ export const SetupView: React.FC<SetupViewProps> = ({ onDownloadZip, onOpenFile 
               Windows EXE Installer & GitHub Actions (v1.0)
             </h2>
             <p className="text-sm text-slate-600 mt-0.5">
-              Automated Inno Setup build producing <span className="font-mono text-slate-900">Railway_Alignment_Master_Setup_v1.0.exe</span>.
-              Extracts all program folders and files directly to <span className="font-mono text-slate-900">C:\CAD Tools\Alignment Design\</span>.
+              Automated Inno Setup build with custom icon, geometry tests, AutoCAD auto-load registration, and clean uninstall.
+              Extracts all files directly to <span className="font-mono text-slate-900">C:\CAD Tools\Alignment Design\</span>.
             </p>
           </div>
           <button
@@ -63,7 +78,7 @@ export const SetupView: React.FC<SetupViewProps> = ({ onDownloadZip, onOpenFile 
             <Play className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
             <div>
               <div className="font-mono font-semibold text-slate-900">build-exe.yml</div>
-              <div className="text-slate-600 mt-0.5">GitHub Actions CI workflow (validates + builds EXE)</div>
+              <div className="text-slate-600 mt-0.5">Runs geometry tests, compiles EXE & optional Authenticode sign</div>
             </div>
           </button>
           <button
@@ -74,7 +89,7 @@ export const SetupView: React.FC<SetupViewProps> = ({ onDownloadZip, onOpenFile 
             <Code2 className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
             <div>
               <div className="font-mono font-semibold text-slate-900">RailwayAlignmentMaster.iss</div>
-              <div className="text-slate-600 mt-0.5">Inno Setup script targeting C:\CAD Tools\Alignment Design</div>
+              <div className="text-slate-600 mt-0.5">Custom icon, C:\CAD Tools\Alignment Design & clean uninstall</div>
             </div>
           </button>
           <button
@@ -85,7 +100,7 @@ export const SetupView: React.FC<SetupViewProps> = ({ onDownloadZip, onOpenFile 
             <FolderCheck className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
             <div>
               <div className="font-mono font-semibold text-slate-900">Register_AutoCAD_Paths.ps1</div>
-              <div className="text-slate-600 mt-0.5">Optional helper for Support & Trusted Paths</div>
+              <div className="text-slate-600 mt-0.5">Auto-load key + Support/Trusted Paths & -Unregister cleanup</div>
             </div>
           </button>
         </div>
@@ -96,15 +111,15 @@ export const SetupView: React.FC<SetupViewProps> = ({ onDownloadZip, onOpenFile 
             <p className="mt-1 text-slate-600">
               Push this repository to GitHub (to <span className="font-mono text-slate-900">main</span> or a tag like <span className="font-mono text-slate-900">v1.0.0</span>),
               or trigger <strong>Build Windows EXE Installer</strong> manually from the <strong>Actions</strong> tab.
-              The runner validates every <span className="font-mono">.lsp</span>/<span className="font-mono">.dcl</span> file and uploads{' '}
-              <span className="font-mono text-slate-900">Railway_Alignment_Master_Setup_v1.0.exe</span> as a downloadable artifact (and Release asset on <span className="font-mono">v*</span> tags).
+              The runner executes <span className="font-mono text-slate-900">tests/validate_geometry.mjs</span>, compiles{' '}
+              <span className="font-mono text-slate-900">Railway_Alignment_Master_Setup_v1.0.exe</span>, optionally signs it if <span className="font-mono">SIGNING_CERT_PFX_BASE64</span> is set, and uploads the artifact & SHA-256 checksum.
             </p>
           </li>
 
           <li className="border-t border-slate-100 pt-4">
             <div className="font-semibold text-slate-900">02. Run the EXE Installer</div>
             <p className="mt-1 text-slate-600">
-              When executed on Windows, all AutoLISP, DCL, menu, template, and doc files are extracted directly into:
+              All AutoLISP, DCL, menu, template, doc, and icon files extract directly into:
             </p>
             <pre className="mt-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded text-xs font-mono text-slate-800 overflow-x-auto">
               C:\CAD Tools\Alignment Design\
@@ -112,25 +127,22 @@ export const SetupView: React.FC<SetupViewProps> = ({ onDownloadZip, onOpenFile 
           </li>
 
           <li className="border-t border-slate-100 pt-4">
-            <div className="font-semibold text-slate-900">03. Register AutoCAD Support & Trusted Paths</div>
+            <div className="font-semibold text-slate-900">03. Automatic AutoCAD Registration & Demand-Load</div>
             <p className="mt-1 text-slate-600">
-              Tick the post-install checkbox to run <span className="font-mono">Register_AutoCAD_Paths.ps1</span>, or in AutoCAD <span className="font-mono">OPTIONS</span> → <strong>Files</strong> add:
+              The installer runs <span className="font-mono">Register_AutoCAD_Paths.ps1</span> by default (task <span className="font-mono">registeracad</span>, enabled even in <span className="font-mono">/VERYSILENT</span> deployments) to add Support/Trusted Paths and register the HKCU <span className="font-mono">Applications\RailwayAlignmentMaster</span> auto-load key (automatically cleaned up on uninstall).
             </p>
-            <ul className="mt-2 space-y-1 text-slate-600 list-disc list-inside text-xs">
-              <li>
-                <strong>Support File Search Path</strong>: <span className="font-mono text-slate-800">C:\CAD Tools\Alignment Design</span>
-              </li>
-              <li>
-                <strong>Trusted Locations</strong>: <span className="font-mono text-slate-800">C:\CAD Tools\Alignment Design\...</span>
-              </li>
-            </ul>
           </li>
 
           <li className="border-t border-slate-100 pt-4">
-            <div className="font-semibold text-slate-900">04. Load Entry Point & Optional Dropdown Menu</div>
+            <div className="font-semibold text-slate-900">04. Launch RAM, Demo Mode & Silent IT Rollout</div>
             <p className="mt-1 text-slate-600">
-              Run <span className="font-mono">APPLOAD</span> → load <span className="font-mono text-slate-900">C:\CAD Tools\Alignment Design\RAM_Loader.lsp</span> (add to <strong>Startup Suite</strong> for automatic loading).
-              Optionally run <span className="font-mono">MENULOAD</span> → load <span className="font-mono text-slate-900">menu\RAM_Menu.mnu</span> to add the <strong>Railway Master</strong> menu bar, then type <span className="font-mono font-semibold text-slate-900">RAM</span>.
+              Open AutoCAD — <span className="font-mono font-semibold text-slate-900">CAD Tools</span> is added automatically to both the Menu Bar and the Ribbon (<span className="font-mono text-slate-900">menu\CAD_Tools_RAM.cuix</span> with <span className="font-mono text-slate-900">RAM_Menu.mnu</span> fallback). Type <span className="font-mono font-semibold text-slate-900">RAM</span> (or <span className="font-mono font-semibold text-slate-900">RAMMENU</span> to reload the tab, or <span className="font-mono font-semibold text-slate-900">RAMDEMO</span> to load the sample corridor — also viewable interactively in the <strong>Preview</strong> tab).
+            </p>
+            <pre className="mt-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded text-xs font-mono text-slate-800 overflow-x-auto">
+              Railway_Alignment_Master_Setup_v1.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+            </pre>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Pass <span className="font-mono">/TASKS="!registeracad"</span> if IT manages AutoCAD Support/Trusted Paths via Group Policy.
             </p>
           </li>
         </ol>

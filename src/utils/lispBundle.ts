@@ -1,12 +1,12 @@
 import JSZip from 'jszip';
 
-export type FileKind = 'lsp' | 'dcl' | 'ram' | 'csv' | 'md' | 'mnu' | 'iss' | 'ps1' | 'yml' | 'txt';
+export type FileKind = 'lsp' | 'dcl' | 'ram' | 'csv' | 'md' | 'mnu' | 'iss' | 'ps1' | 'yml' | 'txt' | 'mjs';
 
 export interface PackageFile {
   path: string;          // e.g. "modules/01_ProjectManager.lsp" or "installer/RailwayAlignmentMaster.iss"
   fullPath: string;      // e.g. "Railway_Alignment_Master/modules/01_ProjectManager.lsp"
   name: string;          // e.g. "01_ProjectManager.lsp"
-  folder: string;        // e.g. "modules", "menu", "installer", "github"
+  folder: string;        // e.g. "modules", "menu", "installer", "github", "tests"
   kind: FileKind;
   content: string;
   lines: number;
@@ -29,13 +29,19 @@ const rawSuite = import.meta.glob<string>('/Railway_Alignment_Master/**/*', {
   eager: true,
 });
 
-const rawInstaller = import.meta.glob<string>('/installer/**/*', {
+const rawInstaller = import.meta.glob<string>(['/installer/**/*', '!/installer/**/*.ico'], {
   query: '?raw',
   import: 'default',
   eager: true,
 });
 
 const rawWorkflows = import.meta.glob<string>('/.github/workflows/**/*', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+const rawTests = import.meta.glob<string>('/tests/**/*.mjs', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -51,6 +57,7 @@ function getFileKind(name: string): FileKind {
   if (lower.endsWith('.iss')) return 'iss';
   if (lower.endsWith('.ps1')) return 'ps1';
   if (lower.endsWith('.yml') || lower.endsWith('.yaml')) return 'yml';
+  if (lower.endsWith('.mjs')) return 'mjs';
   if (lower.endsWith('.txt')) return 'txt';
   return 'md';
 }
@@ -155,7 +162,7 @@ function extractSymbols(content: string, kind: FileKind) {
   return { commands, functions, dialogs, tileKeys };
 }
 
-const FOLDER_ORDER = ['', 'config', 'core', 'modules', 'dcl', 'menu', 'templates', 'docs', 'installer', 'github'];
+const FOLDER_ORDER = ['', 'config', 'core', 'modules', 'dcl', 'menu', 'templates', 'docs', 'installer', 'github', 'tests'];
 
 function buildFileEntry(rel: string, fullPath: string, folder: string, content: string): PackageFile {
   const parts = rel.split('/');
@@ -177,6 +184,8 @@ function buildFileEntry(rel: string, fullPath: string, folder: string, content: 
     validation = { ok: true, message: 'PowerShell script' };
   } else if (kind === 'mnu') {
     validation = { ok: true, message: 'AutoCAD partial menu' };
+  } else if (kind === 'mjs') {
+    validation = { ok: true, message: 'Node.js regression test' };
   }
 
   const { commands, functions, dialogs, tileKeys } = extractSymbols(content, kind);
@@ -216,7 +225,12 @@ export function getPackageFiles(): PackageFile[] {
     return buildFileEntry(rel, rel, 'github', content);
   });
 
-  return [...suiteList, ...installerList, ...workflowList].sort((a, b) => {
+  const testList: PackageFile[] = Object.entries(rawTests).map(([absPath, content]) => {
+    const rel = absPath.replace(/^\//, '');
+    return buildFileEntry(rel, rel, 'tests', content);
+  });
+
+  return [...suiteList, ...installerList, ...workflowList, ...testList].sort((a, b) => {
     const fa = FOLDER_ORDER.indexOf(a.folder);
     const fb = FOLDER_ORDER.indexOf(b.folder);
     if (fa !== fb) return (fa === -1 ? 99 : fa) - (fb === -1 ? 99 : fb);
@@ -236,6 +250,7 @@ export function getFolderGroups(files: PackageFile[]): { folder: string; label: 
     docs: 'docs/',
     installer: 'installer/ (EXE)',
     github: '.github/workflows/',
+    tests: 'tests/',
   };
 
   const map = new Map<string, PackageFile[]>();
