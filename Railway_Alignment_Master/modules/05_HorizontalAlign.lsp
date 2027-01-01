@@ -227,7 +227,45 @@
   (princ "\n[RAM] Ghost preview displayed (Yellow=Tangent, Green=Transition, Cyan=Curve).")
 )
 
-(defun ram:ha-draw-alignment ( / elems pis pts k lblHt )
+(defun ram:ha-ordinal (n / )
+  (cond
+    ((= n 1) "1st")
+    ((= n 2) "2nd")
+    ((= n 3) "3rd")
+    ((= n 4) "4th")
+    (T (strcat (itoa n) "th"))
+  )
+)
+
+;; Draw a 2m perpendicular station peg centered on alignment with 2 small outer circles & 3-dec chainage label
+(defun ram:ha-draw-sta-peg (sta labelPrefix lblHt / info px py azRad nx ny p1 p2 c1 c2 txtPt txtAng )
+  (setq info (ram:ha-point-at-sta sta))
+  (if info
+    (progn
+      (setq px (nth 0 info) py (nth 1 info) azRad (ram:deg->rad (nth 2 info)))
+      (setq nx (- (sin azRad)) ny (cos azRad))
+      ;; 2.0 m total perpendicular peg (-1.0m to +1.0m across centerline)
+      (setq p1 (list (- px nx) (- py ny) 0.0))
+      (setq p2 (list (+ px nx) (+ py ny) 0.0))
+      (ram:draw-line p1 p2 "RAM-HAL-LBL")
+      ;; Two small circles placed cleanly on the outer sides of the 2m peg
+      (setq c1 (list (- px (* nx 1.28)) (- py (* ny 1.28)) 0.0))
+      (setq c2 (list (+ px (* nx 1.28)) (+ py (* ny 1.28)) 0.0))
+      (ram:draw-circle c1 0.28 "RAM-HAL-LBL")
+      (ram:draw-circle c2 0.28 "RAM-HAL-LBL")
+      ;; Perpendicular label readable upright
+      (setq txtAng (+ azRad (/ pi 2.0)))
+      (while (> txtAng (/ pi 2.0)) (setq txtAng (- txtAng pi)))
+      (while (<= txtAng (- (/ pi 2.0))) (setq txtAng (+ txtAng pi)))
+      (setq txtPt (list (+ px (* nx 2.15)) (+ py (* ny 2.15)) 0.0))
+      (ram:draw-text txtPt
+                     (strcat labelPrefix (ram:fmt-chainage-eq sta 3))
+                     lblHt "RAM-HAL-LBL" txtAng 0 2)
+    )
+  )
+)
+
+(defun ram:ha-draw-alignment ( / elems pis pts k lblHt sta0 endSta curS pegHt )
   (ram:create-project-layers)
   (ram:clear-layer "RAM-HAL-TANG")
   (ram:clear-layer "RAM-HAL-CIRC")
@@ -235,7 +273,8 @@
   (ram:clear-layer "RAM-HAL-PI")
   (ram:clear-layer "RAM-HAL-LBL")
 
-  (setq lblHt (ram:text-ht 1.8))
+  (setq lblHt (ram:text-ht 1.6))
+  (setq pegHt (ram:text-ht 1.4))
   (setq pis (ram:get 'halign 'pis))
   (if (>= (length pis) 2)
     (ram:draw-lwpoly (mapcar '(lambda (p) (list (nth 1 p) (nth 2 p))) pis) "RAM-HAL-PI" nil)
@@ -265,14 +304,33 @@
     )
   )
 
-  (foreach k (ram:get 'halign 'keyStations)
-    (ram:draw-text
-      (list (cdr (assoc 'E k)) (cdr (assoc 'N k)) 0.0)
-      (strcat (cdr (assoc 'code k)) " " (ram:fmt-chainage-eq (cdr (assoc 'sta k)) 2))
-      lblHt "RAM-HAL-LBL" 0.0 0 0
+  ;; Default station chainage pegs: Start + every 100 m + End (2m peg + 2 outer circles)
+  (if (> (length elems) 0)
+    (progn
+      (setq sta0   (cdr (assoc 'startSta (car elems))))
+      (setq endSta (cdr (assoc 'endSta (last elems))))
+      (ram:ha-draw-sta-peg sta0 "CH " pegHt)
+      (setq curS (* (1+ (fix (/ sta0 100.0))) 100.0))
+      (while (< curS (- endSta 0.5))
+        (ram:ha-draw-sta-peg curS "CH " pegHt)
+        (setq curS (+ curS 100.0))
+      )
+      (if (> (- endSta sta0) 0.5)
+        (ram:ha-draw-sta-peg endSta "END CH " pegHt)
+      )
     )
   )
-  (princ (strcat "\n[RAM] Horizontal Alignment drawn with " (itoa (length elems)) " elements."))
+
+  ;; Perpendicular TS / SC / CS / ST curve point callouts with 3 decimals
+  (foreach k (ram:get 'halign 'keyStations)
+    (ram:ha-draw-sta-peg
+      (cdr (assoc 'sta k))
+      (strcat (cdr (assoc 'code k)) "  CH ")
+      lblHt
+    )
+  )
+  (princ (strcat "\n[RAM] Alignment drawn (" (itoa (length elems))
+                 " elements) with 100m pegs (2m tick + 2 circles) & TS/SC/CS/ST (3 dec)."))
 )
 
 (defun ram:dlg-horizontal-align ( / dclFile dclId act ptList idx pt R LsIn LsOut ent h )
@@ -302,6 +360,7 @@
       (action_tile "btn_from_pl"  "(ram:ha-save-header)(done_dialog 2)")
       (action_tile "btn_preview"  "(ram:ha-save-header)(done_dialog 4)")
       (action_tile "btn_create"   "(ram:ha-save-header)(done_dialog 3)")
+      (action_tile "btn_curvetbl" "(ram:ha-save-header)(done_dialog 5)")
       (action_tile "cancel"       "(done_dialog 0)")
 
       (setq act (start_dialog))
@@ -314,7 +373,19 @@
       (cond
         ((= act 1)
          (setq ptList '() idx 1)
-         (while (setq pt (getpoint (strcat "\nPick PI-" (itoa idx) " (Enter to finish): ")))
+         (while
+           (setq pt
+             (getpoint
+               (if (= idx 1)
+                 "\nSelect your 1st point to create an alignment: "
+                 (strcat "\nSelect " (ram:ha-ordinal idx) " point to continue alignment (or Enter to finish): ")
+               )
+             )
+           )
+           (if (> (length ptList) 0)
+             (princ (strcat "  [Leg " (itoa (1- idx)) " length = "
+                            (rtos (ram:dist2d (list (nth 1 (car ptList)) (nth 2 (car ptList))) pt) 2 2) " m]"))
+           )
            (setq ptList (cons (list (strcat "PI-" (itoa idx)) (car pt) (cadr pt) R LsIn LsOut "Cubic Parabola") ptList))
            (setq idx (1+ idx))
          )
@@ -322,7 +393,10 @@
            (progn
              (ram:set 'halign 'pis (reverse ptList))
              (ram:rebuild-alignment)
+             (princ (strcat "\n[RAM] Created alignment from " (itoa (length ptList))
+                            " points. Run RAMCURVETBL to place Curve Data Tables beside each curve."))
            )
+           (princ "\n[RAM] Need at least 2 points to create an alignment.")
          )
         )
         ((= act 2)
@@ -350,10 +424,132 @@
          (ram:ha-recalc-all)
          (ram:ha-ghost-preview)
         )
+        ((= act 5) (ram:with-undo 'ram:ha-draw-curve-table))
       )
     )
   )
 )
+
+;; Render a single Curve Data Table at a given top-left point on RAM-HAL-CURVETBL
+(defun ram:ha-render-curve-table (el cNum keys pt / R degC ls1 lc ls2 dirStr totL piId
+                                                   x0 y0 ht rowH w1 w2 w3 w4 rows r kMatch kCode )
+  (setq R      (float (cdr (assoc 'radius el))))
+  (setq degC   (if (> R 1e-3) (/ 1750.0 R) 0.0)) ;; Standard 30.5 m chord railway degree of curve
+  (setq ls1    (if (cdr (assoc 'lsIn el)) (float (cdr (assoc 'lsIn el))) 0.0))
+  (setq lc     (float (cdr (assoc 'length el))))
+  (setq ls2    (if (cdr (assoc 'lsOut el)) (float (cdr (assoc 'lsOut el))) 0.0))
+  (setq totL   (+ ls1 lc ls2))
+  (setq dirStr (if (= (cdr (assoc 'dir el)) "Left") "Left Hand (LH)" "Right Hand (RH)"))
+  (setq piId   (strcat "PI-" (itoa (1+ cNum))))
+  (setq ht   (ram:text-ht 1.7))
+  (setq rowH (* ht 2.4))
+  (setq w1 (* ht 10.0) w2 (* ht 14.0) w3 (* ht 14.0) w4 (* ht 14.0))
+  (setq x0 (car pt) y0 (cadr pt))
+  (setq rows
+    (list
+      (list "CURVE NO."   (strcat "C-" (itoa cNum)) "DIRECTION" dirStr)
+      (list "RADIUS (D)"  (strcat (rtos R 2 2) "m (" (rtos degC 2 2) " deg)")
+            "TOTAL LEN"   (strcat (rtos totL 2 2) " m"))
+      (list "TRANS IN Ls1" (strcat (rtos ls1 2 2) " m")
+            "CIRCULAR Lc" (strcat (rtos lc 2 2) " m"))
+      (list "TRANS OUT Ls2" (strcat (rtos ls2 2 2) " m")
+            "CHORD BASIS" "30.5 m")
+      (list "POINT" "CHAINAGE" "X (EASTING)" "Y (NORTHING)")
+    )
+  )
+  (foreach kCode '("TS" "SC" "CS" "ST")
+    (setq kMatch nil)
+    (foreach k keys
+      (if (and (not kMatch) (= (cdr (assoc 'code k)) kCode)
+               (or (= (cdr (assoc 'piId k)) piId)
+                   (= (length (vl-remove-if-not '(lambda (e) (= (cdr (assoc 'type e)) "Circular"))
+                                                (ram:get 'halign 'elements))) 1)))
+        (setq kMatch k)
+      )
+    )
+    (if kMatch
+      (setq rows
+        (append rows
+          (list
+            (list kCode
+                  (ram:fmt-chainage-eq (cdr (assoc 'sta kMatch)) 3)
+                  (rtos (cdr (assoc 'E kMatch)) 2 3)
+                  (rtos (cdr (assoc 'N kMatch)) 2 3))
+          )
+        )
+      )
+    )
+  )
+  (ram:draw-text (list x0 (+ y0 (* rowH 0.45)) 0.0)
+                 (strcat "CURVE DATA TABLE - C-" (itoa cNum) " (" dirStr ")")
+                 (* 1.15 ht) "RAM-HAL-CURVETBL" 0.0 0 0)
+  (setq r 0)
+  (foreach row rows
+    (ram:draw-line (list x0 (- y0 (* r rowH)) 0.0)
+                   (list (+ x0 w1 w2 w3 w4) (- y0 (* r rowH)) 0.0) "RAM-HAL-CURVETBL")
+    (ram:draw-text (list (+ x0 (* ht 0.5)) (- y0 (* (+ r 0.65) rowH)) 0.0) (nth 0 row) ht "RAM-HAL-CURVETBL" 0.0 0 0)
+    (ram:draw-text (list (+ x0 w1 (* ht 0.5)) (- y0 (* (+ r 0.65) rowH)) 0.0) (nth 1 row) ht "RAM-HAL-CURVETBL" 0.0 0 0)
+    (ram:draw-text (list (+ x0 w1 w2 (* ht 0.5)) (- y0 (* (+ r 0.65) rowH)) 0.0) (nth 2 row) ht "RAM-HAL-CURVETBL" 0.0 0 0)
+    (ram:draw-text (list (+ x0 w1 w2 w3 (* ht 0.5)) (- y0 (* (+ r 0.65) rowH)) 0.0) (nth 3 row) ht "RAM-HAL-CURVETBL" 0.0 0 0)
+    (setq r (1+ r))
+  )
+  (ram:draw-line (list x0 (- y0 (* r rowH)) 0.0)
+                 (list (+ x0 w1 w2 w3 w4) (- y0 (* r rowH)) 0.0) "RAM-HAL-CURVETBL")
+  (foreach xLine (list x0 (+ x0 w1) (+ x0 w1 w2) (+ x0 w1 w2 w3) (+ x0 w1 w2 w3 w4))
+    (ram:draw-line (list xLine y0 0.0) (list xLine (- y0 (* r rowH)) 0.0) "RAM-HAL-CURVETBL")
+  )
+)
+
+;; Place formatted Curve Data Table inside drawing beside each curve (command: RAMCURVETBL)
+(defun ram:ha-draw-curve-table ( / elems keys circs cNum el pt anchors )
+  (setq elems (ram:get 'halign 'elements))
+  (setq keys  (ram:get 'halign 'keyStations))
+  (setq circs (vl-remove-if-not '(lambda (e) (= (cdr (assoc 'type e)) "Circular")) elems))
+  (if (= (length circs) 0)
+    (princ "\n[RAM] No curves found in active alignment. Create an alignment with >= 3 points first.")
+    (progn
+      (ram:ensure-layer "RAM-HAL-CURVETBL" 7 "CONTINUOUS" 18)
+      (ram:clear-layer "RAM-HAL-CURVETBL")
+      (setq cNum 1 anchors '())
+      (foreach el circs
+        (setq pt (getpoint (strcat "\nPick top-left position for Curve C-" (itoa cNum) " Data Table (Enter to skip): ")))
+        (if pt
+          (progn
+            (ram:ha-render-curve-table el cNum keys pt)
+            (setq anchors (cons (cons cNum pt) anchors))
+            (princ (strcat "\n[RAM] Placed Curve Data Table C-" (itoa cNum) " (dynamic auto-update enabled)."))
+          )
+        )
+        (setq cNum (1+ cNum))
+      )
+      (ram:set 'dynamic 'curveTablePts (reverse anchors))
+    )
+  )
+)
+
+;; Silently redraw all previously placed Curve Data Tables when alignment changes
+(defun ram:ha-redraw-curve-table-auto ( / anchors elems keys circs cNum el pair )
+  (setq anchors (ram:get 'dynamic 'curveTablePts))
+  (if anchors
+    (progn
+      (setq elems (ram:get 'halign 'elements))
+      (setq keys  (ram:get 'halign 'keyStations))
+      (setq circs (vl-remove-if-not '(lambda (e) (= (cdr (assoc 'type e)) "Circular")) elems))
+      (ram:ensure-layer "RAM-HAL-CURVETBL" 7 "CONTINUOUS" 18)
+      (ram:clear-layer "RAM-HAL-CURVETBL")
+      (setq cNum 1)
+      (foreach el circs
+        (setq pair (assoc cNum anchors))
+        (if (and pair (cdr pair))
+          (ram:ha-render-curve-table el cNum keys (cdr pair))
+        )
+        (setq cNum (1+ cNum))
+      )
+    )
+  )
+)
+
+(defun c:RAMCURVETBL () (ram:with-undo 'ram:ha-draw-curve-table) (princ))
 
 (defun ram:ha-save-header ( / )
   (ram:set 'halign 'name (get_tile "ed_ha_name"))
@@ -430,6 +626,8 @@
       (setq eqs  (append (ram:get 'halign 'stationEquations) (list (list bSta aSta lbl))))
       (setq eqs  (vl-sort eqs '(lambda (x y) (< (car x) (car y)))))
       (ram:set 'halign 'stationEquations eqs)
+      (ram:mark-dirty 'chainage)
+      (if (fboundp 'ram:auto-sync-if-enabled) (ram:auto-sync-if-enabled))
       (princ (strcat "\n[RAM] Station equation added: " (ram:fmt-chainage bSta 3) " Back = "
                      (ram:fmt-chainage aSta 3) " Ahead."))
     )

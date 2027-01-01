@@ -38,6 +38,7 @@
       (set_tile "ed_origin_lat"  (rtos (if (ram:get 'project 'originLat) (ram:get 'project 'originLat) 23.8103) 2 6))
       (set_tile "ed_origin_lon"  (rtos (if (ram:get 'project 'originLon) (ram:get 'project 'originLon) 90.4125) 2 6))
       (set_tile "ed_utm_zone"    (ram:safe-str (ram:get 'project 'utmZone)))
+      (set_tile "ed_tpl_file"    (ram:safe-str (ram:get 'project 'templateFile)))
 
       (start_list "pop_gauge")
       (mapcar 'add_list '("BG" "MG" "Dual Gauge"))
@@ -79,6 +80,7 @@
       (action_tile "btn_save"        "(ram:pm-apply-tiles)(done_dialog 3)")
       (action_tile "btn_save_as"     "(ram:pm-apply-tiles)(done_dialog 4)")
       (action_tile "btn_apply"       "(ram:pm-apply-tiles)(done_dialog 5)")
+      (action_tile "btn_browse_tpl"  "(ram:pm-apply-tiles)(done_dialog 7)")
       (action_tile "cancel"          "(done_dialog 0)")
 
       (setq act (start_dialog))
@@ -126,6 +128,7 @@
         ((= act 5)
          (ram:create-project-layers)
          (ram:mark-dirty 'halign)
+         (if (fboundp 'ram:auto-sync-if-enabled) (ram:auto-sync-if-enabled))
          (princ "\n[RAM] Project settings applied.")
         )
         ((= act 6)
@@ -142,6 +145,16 @@
            )
            (alert "No recent project selected.")
          )
+        )
+        ((= act 7)
+         (setq fPath (getfiled "Select Project Template (.dwt/.dwg)" (ram:get 'project 'folder) "dwt;dwg" 4))
+         (if fPath
+           (progn
+             (ram:set 'project 'templateFile fPath)
+             (princ (strcat "\n[RAM] Selected project template: " fPath))
+           )
+         )
+         (ram:dlg-project-manager)
         )
       )
     )
@@ -177,6 +190,7 @@
   (ram:set 'project 'originLat          (ram:to-real (get_tile "ed_origin_lat") 23.8103))
   (ram:set 'project 'originLon          (ram:to-real (get_tile "ed_origin_lon") 90.4125))
   (ram:set 'project 'utmZone            (get_tile "ed_utm_zone"))
+  (ram:set 'project 'templateFile       (get_tile "ed_tpl_file"))
 
   (setq gIdx (atoi (get_tile "pop_gauge")))
   (setq gMode (nth gIdx '("BG" "MG" "Dual Gauge")))

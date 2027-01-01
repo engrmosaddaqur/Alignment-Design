@@ -19,6 +19,9 @@
   [Export Google Earth KML]^C^CRAMKML
   [--]
   [Load Demo Project]^C^CRAMDEMO
+  [Auto-Sync Mode (AUTO/MANUAL)]^C^CRAMAUTO
+  [Sync Pending Updates]^C^CRAMSYNC
+  [Refresh Selected Object]^C^CRAMREFRESH
   [Rebuild All]^C^CRAMBUILD
   [Run Validation]^C^CRAMVALID
   [--]
@@ -34,25 +37,36 @@
   [<-Spot Elevation & Slope]^C^CRAMSPOT
 [->Alignment Manager]
   [Horizontal Alignment]^C^CRAMHA
+  [Curve Data Table (RAMCURVETBL)]^C^CRAMCURVETBL
   [Geometry Editor]^C^CRAMGEO
   [Parallel Track-2 (Double)]^C^CRAMTRACK2
   [Add Station Equation]^C^CRAMSTAEQ
   [--]
   [Chainage & Cant]^C^CRAMCANT
   [Cant Runoff Diagram]^C^CRAMCANTDIAG
-  [<-Structures & Turnouts]^C^CRAMSTR
+  [Structures & Turnouts]^C^CRAMSTR
+  [--]
+  [<-Update Alignment]^C^CRAMUPDALIGN
 [->Profile Manager]
   [Ground Profile & View]^C^CRAMPROF
   [Vertical Alignment]^C^CRAMVA
   [Profile Data Bands]^C^CRAMBAND
-  [<-Mass-Haul Diagram]^C^CRAMMASS
+  [Mass-Haul Diagram]^C^CRAMMASS
+  [--]
+  [<-Update Profile]^C^CRAMUPDPROF
 [->Section Manager]
   [Cross-Sections]^C^CRAMXSEC
   [Plan & Profile Layouts]^C^CRAMSHEET
   [Cross-Section Layouts]^C^CRAMXSHEET
   [<-Batch Plot PDF Layouts]^C^CRAMPLOT
 [->Label Manager]
-  [Civil 3D Label Manager (RAMLBL)]^C^CRAMLBL
+  [Label Manager (RAMLBL)]^C^CRAMLBL
+  [--]
+  [Apply Point Labels (RAMLBLPT)]^C^CRAMLBLPT
+  [Apply Alignment Labels (RAMLBLAL)]^C^CRAMLBLAL
+  [Apply Profile Labels (RAMLBLPR)]^C^CRAMLBLPR
+  [Clear RAM Labels (RAMLBLCLR)]^C^CRAMLBLCLR
+  [--]
   [Tables & 18-Sheet Excel]^C^CRAMTBL
   [--]
   [Jump to Chainage (RAMFIND)]^C^CRAMFIND

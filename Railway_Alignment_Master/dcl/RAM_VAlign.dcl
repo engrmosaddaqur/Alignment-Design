@@ -16,7 +16,18 @@ ram_valign_designer : dialog {
     }
     : row {
       : edit_box { key = "ed_pvi_elev"; label = "Elevation (m):";    edit_width = 12; }
-      : edit_box { key = "ed_pvi_len";  label = "Curve Length (m):"; edit_width = 12; }
+      : button   { key = "btn_lv_up";   label = "+0.10 m";           width = 10; }
+      : button   { key = "btn_lv_dn";   label = "-0.10 m";           width = 10; }
+    }
+    : row {
+      : edit_box { key = "ed_pvi_len";  label = "Curve Length (m):"; edit_width = 10; }
+      : edit_box { key = "ed_pvi_rad";  label = "Vert Radius R (m):"; edit_width = 10; }
+      : button   { key = "btn_r_to_l";  label = "R -> Length";       width = 12; }
+    }
+    : row {
+      : edit_box { key = "ed_pvi_g1";   label = "Grade In (%):";     edit_width = 9; }
+      : edit_box { key = "ed_pvi_g2";   label = "Grade Out (%):";    edit_width = 9; }
+      : button   { key = "btn_set_g2";  label = "Apply Grade%";      width = 12; }
     }
   }
 

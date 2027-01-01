@@ -1,11 +1,19 @@
 // ===========================================================================
-// RAM_Labels.dcl - Civil 3D-Style Label Manager Dialog (v1.0)
+// RAM_Labels.dcl - Label Manager Dialog (v1.0)
 // Controls display of labels for Points, Surface, Alignment, Profile,
 // Structures & Layer Visibility (AutoCAD LT-safe).
 // ===========================================================================
 
 ram_label_manager : dialog {
-  label = "Label Manager (Civil 3D Style) - RAMLBL";
+  label = "Label Manager - RAMLBL";
+
+  : boxed_row {
+    label = "Quick Presets (1-Click)";
+    : button { key = "btn_pre_all";    label = "All Labels";    width = 14; }
+    : button { key = "btn_pre_print";  label = "Print Minimal"; width = 15; }
+    : button { key = "btn_pre_survey"; label = "Field Survey";  width = 14; }
+    : button { key = "btn_autoscale";  label = "Auto-Scale";    width = 14; }
+  }
 
   : boxed_column {
     label = "1. Point Labels (RAM-PT-LABEL)";
@@ -60,7 +68,7 @@ ram_label_manager : dialog {
     : edit_box { key = "lbl_prec"; label = "Decimals:";         edit_width = 5; }
   }
 
-  : text { key = "lbl_status"; label = "Ready - configure objects above and click Apply Labels."; }
+  : text { key = "lbl_status"; label = "Ready - choose a preset or configure toggles, then Apply Labels."; }
 
   : row {
     : button { key = "btn_apply"; label = "Apply Labels"; is_default = true; width = 18; }

@@ -25,24 +25,45 @@ ram_main_panel : dialog {
   }
 
   : row {
-    : boxed_column {
-      label = "Survey, Surface & Horizontal";
-      : button { key = "btn_m01"; label = "01  Project Manager (Scale / Units / Save)"; width = 45; }
-      : button { key = "btn_m02"; label = "02  Survey Points (PENZD / Dedup / Pick & Edit)"; width = 45; }
-      : button { key = "btn_m03"; label = "03  Point Groups (Filter / Manage)"; width = 45; }
-      : button { key = "btn_m04"; label = "04  Surface Manager (TIN / Breaklines / Grid)"; width = 45; }
-      : button { key = "btn_m05"; label = "05  Horizontal Align (Asymmetric Cubic / Preview)"; width = 45; }
-      : button { key = "btn_m06"; label = "06  Geometry Editor (Edit PI / Move / Validate)"; width = 45; }
-      : button { key = "btn_m13"; label = "13  Structures & Turnouts Register"; width = 45; }
+    : column {
+      : boxed_column {
+        label = "File Manager";
+        : button { key = "btn_m01"; label = "Project Manager (Scale / Units / Save)"; width = 44; }
+      }
+      : boxed_column {
+        label = "Point Manager";
+        : button { key = "btn_m02"; label = "Survey Points (Import / Edit / Export)"; width = 44; }
+        : button { key = "btn_m03"; label = "Point Group Manager (Filters)"; width = 44; }
+      }
+      : boxed_column {
+        label = "Surface Manager";
+        : button { key = "btn_m04"; label = "TIN Surface & Contours (Breaklines)"; width = 44; }
+      }
+      : boxed_column {
+        label = "Alignment Manager";
+        : button { key = "btn_m05"; label = "Horizontal Alignment (Cubic / Preview)"; width = 44; }
+        : button { key = "btn_m06"; label = "Geometry Editor (Edit PI / Validate)"; width = 44; }
+        : button { key = "btn_m07"; label = "Chainage & Cant (Widening / ROW)"; width = 44; }
+        : button { key = "btn_m13"; label = "Structures & Turnouts Register"; width = 44; }
+      }
     }
-    : boxed_column {
-      label = "Cant, Profile, Earthwork & Export";
-      : button { key = "btn_m07";   label = "07  Chainage & Cant (BG/MG / Widening / ROW)"; width = 45; }
-      : button { key = "btn_m08";   label = "08  Ground Profile & Rail Level"; width = 45; }
-      : button { key = "btn_m09";   label = "09  Vertical Alignment (PVI / Pick on Profile)"; width = 45; }
-      : button { key = "btn_bands"; label = "10  Profile Data Band Manager"; width = 45; }
-      : button { key = "btn_m11";   label = "11  Tables & 18-Sheet Excel / CSV Export"; width = 45; }
-      : button { key = "btn_m12";   label = "12  Cross-Sections, Mass-Haul & Layouts"; width = 45; }
+    : column {
+      : boxed_column {
+        label = "Profile Manager";
+        : button { key = "btn_m08";   label = "Ground Profile & View (RL / Grid)"; width = 44; }
+        : button { key = "btn_m09";   label = "Vertical Alignment (PVI / Pick)"; width = 44; }
+        : button { key = "btn_bands"; label = "Profile Data Bands Manager"; width = 44; }
+      }
+      : boxed_column {
+        label = "Section Manager";
+        : button { key = "btn_m12"; label = "Cross-Sections, Mass-Haul & Layouts"; width = 44; }
+      }
+      : boxed_column {
+        label = "Label Manager";
+        : button { key = "btn_lbl"; label = "Label Manager (Points / Align / Prof)"; width = 44; }
+        : button { key = "btn_m11"; label = "Tables & 18-Sheet Excel / CSV"; width = 44; }
+      }
+      : spacer { height = 2; }
     }
   }
 
@@ -60,11 +81,13 @@ ram_main_panel : dialog {
 
   : boxed_row {
     label = "Dynamic Update & Validation (1-Step Undo Safe)";
-    : button { key = "btn_upd_sel";   label = "Refresh Selected"; }
-    : button { key = "btn_upd_align"; label = "Update Alignment"; }
-    : button { key = "btn_upd_prof";  label = "Update Profile"; }
-    : button { key = "btn_upd_all";   label = "Rebuild All"; }
-    : button { key = "btn_validate";  label = "Validate"; }
+    : button { key = "btn_toggle_auto"; label = "Auto-Sync: ON/OFF"; }
+    : button { key = "btn_sync_dirty";  label = "Sync Pending"; }
+    : button { key = "btn_upd_sel";     label = "Refresh Selected"; }
+    : button { key = "btn_upd_align";   label = "Update Alignment"; }
+    : button { key = "btn_upd_prof";    label = "Update Profile"; }
+    : button { key = "btn_upd_all";     label = "Rebuild All"; }
+    : button { key = "btn_validate";    label = "Validate"; }
   }
 
   : row {

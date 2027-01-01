@@ -17,7 +17,8 @@ ram_surface_manager : dialog {
   }
 
   : boxed_column {
-    label = "Surface Display & Continuous Contour Intervals";
+    label = "Surface Display & Contour Surface Styles";
+    : popup_list { key = "pop_srf_style"; label = "Contour Style:"; width = 36; }
     : row {
       : toggle { key = "chk_tin";   label = "TIN Triangles"; }
       : toggle { key = "chk_major"; label = "Major Contour"; }

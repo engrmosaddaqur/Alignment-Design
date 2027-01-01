@@ -66,6 +66,10 @@ ram_project_manager : dialog {
       : edit_box { key = "ed_origin_lon"; label = "Origin Lon:"; edit_width = 12; }
       : edit_box { key = "ed_utm_zone";   label = "UTM Zone:";   edit_width = 8; }
     }
+    : row {
+      : edit_box { key = "ed_tpl_file";   label = "DWT/DWG Tpl:"; edit_width = 36; }
+      : button   { key = "btn_browse_tpl"; label = "Browse..."; }
+    }
   }
 
   : text { key = "txt_status"; width = 76; }

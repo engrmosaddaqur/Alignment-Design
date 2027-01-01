@@ -22,5 +22,20 @@ ram_profile_designer : dialog {
     }
   }
 
+  : boxed_column {
+    label = "Additional Surfaces on Profile (2-3+ Overlays)";
+    : list_box { key = "lst_extra_srf"; height = 4; width = 46; }
+    : row {
+      : edit_box { key = "ed_xs_name"; label = "Name:"; edit_width = 16; }
+      : edit_box { key = "ed_xs_val";  label = "Offset/Elev (m):"; edit_width = 8; }
+    }
+    : row {
+      : button { key = "btn_add_off"; label = "+ Offset from EG"; }
+      : button { key = "btn_add_lvl"; label = "+ Constant Level"; }
+      : button { key = "btn_add_csv"; label = "+ Sta,Z CSV"; }
+      : button { key = "btn_clr_srf"; label = "Clear Extras"; }
+    }
+  }
+
   ok_cancel;
 }

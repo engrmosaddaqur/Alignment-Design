@@ -139,13 +139,62 @@
   lbl
 )
 
-(defun ram:dlg-vertical-align ( / dclFile dclId pvis act idx pId pSta pElev pLen updated pt ins hS vS vEx datum sta0 )
+(defun ram:va-sync-tiles (pvis idx / p prev next d1 d2 g1 g2 A L R )
+  (if (and pvis (>= idx 0) (< idx (length pvis)))
+    (progn
+      (setq p (nth idx pvis))
+      (set_tile "ed_pvi_id"   (nth 0 p))
+      (set_tile "ed_pvi_sta"  (ram:fmt-chainage-eq (nth 1 p) 3))
+      (set_tile "ed_pvi_elev" (rtos (nth 2 p) 2 3))
+      (set_tile "ed_pvi_len"  (rtos (nth 3 p) 2 1))
+      (setq g1 0.0 g2 0.0)
+      (if (> idx 0)
+        (progn
+          (setq prev (nth (1- idx) pvis))
+          (setq d1 (- (nth 1 p) (nth 1 prev)))
+          (if (> (abs d1) 1e-6) (setq g1 (* 100.0 (/ (- (nth 2 p) (nth 2 prev)) d1))))
+        )
+      )
+      (if (< idx (1- (length pvis)))
+        (progn
+          (setq next (nth (1+ idx) pvis))
+          (setq d2 (- (nth 1 next) (nth 1 p)))
+          (if (> (abs d2) 1e-6) (setq g2 (* 100.0 (/ (- (nth 2 next) (nth 2 p)) d2))))
+        )
+      )
+      (setq A (abs (- g2 g1)))
+      (setq L (max 0.0 (float (nth 3 p))))
+      (setq R (if (> A 1e-5) (/ (* L 100.0) A) 0.0))
+      (set_tile "ed_pvi_g1"  (rtos g1 2 3))
+      (set_tile "ed_pvi_g2"  (rtos g2 2 3))
+      (set_tile "ed_pvi_rad" (rtos R 2 1))
+    )
+  )
+)
+
+(defun ram:va-calc-len-from-rad ( / g1 g2 A R L )
+  (setq g1 (ram:to-real (get_tile "ed_pvi_g1") 0.0))
+  (setq g2 (ram:to-real (get_tile "ed_pvi_g2") 0.0))
+  (setq R  (max 0.0 (ram:to-real (get_tile "ed_pvi_rad") 0.0)))
+  (setq A  (abs (- g2 g1)))
+  (if (and (> R 0.0) (> A 1e-5))
+    (progn
+      (setq L (/ (* R A) 100.0))
+      (set_tile "ed_pvi_len" (rtos L 2 1))
+      (set_tile "txt_status" (strcat "Computed Length L = " (rtos L 2 1) " m from R = " (rtos R 2 0) " m (|A|=" (rtos A 2 2) "%)."))
+    )
+    (set_tile "txt_status" "Need non-zero Radius (R) and grade change (g2 - g1) to compute L.")
+  )
+)
+
+(defun ram:dlg-vertical-align ( / dclFile dclId pvis act idx pId pSta pElev pLen g2New updated nextP nextNew dNext pt ins hS vS vEx datum sta0 )
   (setq dclFile (ram:path "dcl/RAM_VAlign.dcl"))
   (setq dclId (load_dialog dclFile))
   (if (or (not dclId) (not (new_dialog "ram_valign_designer" dclId)))
     (progn (alert "Failed to load RAM_VAlign.dcl") nil)
     (progn
-      (setq pvis (ram:get 'valign 'pvis))
+      (setq pvis (vl-sort (ram:get 'valign 'pvis) '(lambda (a b) (< (nth 1 a) (nth 1 b)))))
+      (ram:set 'valign 'pvis pvis)
       (start_list "lst_pvis")
       (foreach p pvis
         (add_list (strcat (nth 0 p) " | " (ram:fmt-chainage-eq (nth 1 p) 2)
@@ -153,26 +202,35 @@
       )
       (end_list)
 
+      (setq idx 0)
       (if (> (length pvis) 0)
         (progn
           (setq idx (ram:recall-idx 'valign_pvi (length pvis)))
           (set_tile "lst_pvis" (itoa idx))
-          (set_tile "ed_pvi_id"   (nth 0 (nth idx pvis)))
-          (set_tile "ed_pvi_sta"  (ram:fmt-chainage-eq (nth 1 (nth idx pvis)) 3))
-          (set_tile "ed_pvi_elev" (rtos (nth 2 (nth idx pvis)) 2 3))
-          (set_tile "ed_pvi_len"  (rtos (nth 3 (nth idx pvis)) 2 1))
+          (ram:va-sync-tiles pvis idx)
         )
       )
 
-      (ram:set-status "Tip: Click 'Pick on Profile' to add a PVI directly inside AutoCAD.")
+      (ram:set-status "Adjust Elevation (+/-0.10m), Radius (R->Length), or Outgoing Grade (%) then Update PVI.")
 
       (action_tile "lst_pvis"
         "(setq idx (atoi $value))
          (ram:remember-idx 'valign_pvi idx)
-         (set_tile \"ed_pvi_id\"   (nth 0 (nth idx pvis)))
-         (set_tile \"ed_pvi_sta\"  (ram:fmt-chainage-eq (nth 1 (nth idx pvis)) 3))
-         (set_tile \"ed_pvi_elev\" (rtos (nth 2 (nth idx pvis)) 2 3))
-         (set_tile \"ed_pvi_len\"  (rtos (nth 3 (nth idx pvis)) 2 1))"
+         (ram:va-sync-tiles pvis idx)"
+      )
+      (action_tile "btn_lv_up"
+        "(set_tile \"ed_pvi_elev\" (rtos (+ (ram:to-real (get_tile \"ed_pvi_elev\") 0.0) 0.10) 2 3))
+         (set_tile \"txt_status\" \"Elevation nudged +0.10 m. Click Update PVI to apply.\")"
+      )
+      (action_tile "btn_lv_dn"
+        "(set_tile \"ed_pvi_elev\" (rtos (- (ram:to-real (get_tile \"ed_pvi_elev\") 0.0) 0.10) 2 3))
+         (set_tile \"txt_status\" \"Elevation nudged -0.10 m. Click Update PVI to apply.\")"
+      )
+      (action_tile "btn_r_to_l" "(ram:va-calc-len-from-rad)")
+      (action_tile "btn_set_g2"
+        "(setq idx (atoi (get_tile \"lst_pvis\"))
+               g2New (ram:to-real (get_tile \"ed_pvi_g2\") 0.0))
+         (done_dialog 6)"
       )
       (action_tile "btn_add"
         "(setq pId (get_tile \"ed_pvi_id\")
@@ -232,6 +290,22 @@
              (ram:mark-dirty 'designProfile)
              (ram:rebuild-profile)
            )
+         )
+        )
+        ((= act 6)
+         (if (< idx (1- (length pvis)))
+           (progn
+             (setq nextP (nth (1+ idx) pvis))
+             (setq dNext (- (nth 1 nextP) (nth 1 (nth idx pvis))))
+             (setq nextNew (list (nth 0 nextP) (nth 1 nextP)
+                                 (+ (nth 2 (nth idx pvis)) (* (/ g2New 100.0) dNext))
+                                 (nth 3 nextP)))
+             (ram:set 'valign 'pvis (subst nextNew nextP pvis))
+             (ram:mark-dirty 'designProfile)
+             (ram:rebuild-profile)
+             (princ (strcat "\n[RAM] Outgoing grade set to " (rtos g2New 2 2) "% (updated " (nth 0 nextP) " elev)."))
+           )
+           (princ "\n[RAM] Select a PVI before the last point to apply outgoing grade.")
          )
         )
       )

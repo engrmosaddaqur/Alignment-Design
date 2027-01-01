@@ -2,7 +2,7 @@
 // Zero-dependency builder for AutoCAD partial CUIX package:
 //   Railway_Alignment_Master/menu/CAD_Tools_RAM.cuix
 // Generates crisp, supersampled, transparent-background AutoCAD-style 16x16 &
-// 32x32 PNG icons for every command (35 commands) and builds a strictly
+// 32x32 PNG icons for every command (46 commands) and builds a strictly
 // column-and-row-aligned "CAD Tools" Ribbon Tab & Pull-Down Menu with FULL names.
 
 import fs from 'node:fs';
@@ -102,7 +102,7 @@ function pngChunk(type, data) {
 }
 
 // ---------------------------------------------------------------------------
-// AutoCAD / Civil 3D Style Supersampled Transparent Icon Renderer
+// AutoCAD Style Supersampled Transparent Icon Renderer
 // Renders on a 24x24 virtual coordinate space at 2x supersampling for crisp AA
 // ---------------------------------------------------------------------------
 const C = {
@@ -113,7 +113,7 @@ const C = {
   fill:   [238, 242, 246, 255], // #EEF2F6 - subtle panel/metal tint
   shade:  [203, 213, 225, 255], // #CBD5E1 - bevel / sleeper / girder shade
   blue:   [0,   120, 212, 255], // #0078D4 - AutoCAD primary action blue
-  cyan:   [0,   153, 220, 255], // #0099DC - Civil 3D geometry cyan
+  cyan:   [0,   153, 220, 255], // #0099DC - geometry cyan
   sky:    [186, 230, 253, 255], // #BAE6FD - soft cyan fill
   green:  [16,  124, 16,  255], // #107C10 - terrain / TIN / import / OK
   lime:   [74,  222, 128, 255], // #4ADE80 - soft green fill
@@ -292,7 +292,7 @@ function makeCadIconPng(size, glyph) {
       poly([[13, 3.5], [22, 3.5], [18.6, 8.2], [18.6, 13], [16.4, 11.8], [16.4, 8.2]], C.blue, 1.2, true);
       break;
 
-    case 'tin': // Civil 3D Delaunay TIN Surface Mesh
+    case 'tin': // Delaunay TIN Surface Mesh
       fillPoly([[3, 18.5], [11.5, 4], [21, 17]], C.mint);
       fillPoly([[11.5, 4], [21, 17], [15, 20.5]], C.sky);
       poly([[3, 18.5], [11.5, 4], [21, 17], [15, 20.5], [3, 18.5]], C.green, 1.5);
@@ -312,7 +312,7 @@ function makeCadIconPng(size, glyph) {
       circle(12, 8.5, 1.6, C.red, null);
       break;
 
-    case 'halign': // Civil 3D Horizontal Alignment: Tangent + Cyan Curve + Red PI Triangle
+    case 'halign': // Horizontal Alignment: Tangent + Cyan Curve + Red PI Triangle
       line(2.5, 19.5, 9, 8, C.slate, 1.3);
       line(9, 8, 21.5, 8, C.slate, 1.3);
       poly([[2.5, 19.5], [7, 12.2], [10.5, 9.5], [15, 8], [21.5, 8]], C.blue, 2.2);
@@ -377,7 +377,7 @@ function makeCadIconPng(size, glyph) {
       line(15.2, 15.2, 21, 21, C.blue, 2.8);
       break;
 
-    case 'profile': // Civil 3D Profile View Grid + Green Ground Line
+    case 'profile': // Profile View Grid + Green Ground Line
       rect(2.5, 3, 19, 17, C.paper, C.ink, 1.4);
       for (const x of [7.5, 12.5, 17.5]) line(x, 3, x, 20, C.grid, 0.9);
       for (const y of [8, 13.5]) line(2.5, y, 21.5, y, C.grid, 0.9);
@@ -536,7 +536,7 @@ function makeCadIconPng(size, glyph) {
       circle(12, 16.9, 1.2, C.paper, null);
       break;
 
-    case 'label': // Civil 3D-style Label Callout Tag with Leader & Vertex
+    case 'label': // Label Callout Tag with Leader & Vertex
       line(3.5, 19.5, 9.5, 12.5, C.ink, 1.5);
       circle(3.5, 19.5, 1.9, C.red, C.ink, 1.0);
       rect(8.5, 3.5, 13, 10, C.paper, C.blue, 1.4);
@@ -615,7 +615,8 @@ const COMMANDS = [
   { id: 'MM_RAMGRP',      label: 'Point Group Manager',             menu: 'Point Group Manager',             cmd: 'RAMGRP',      help: 'Manage survey point groups', glyph: 'groups' },
   { id: 'MM_RAMSRF',      label: 'TIN Surface & Contours',          menu: 'TIN Surface & Contours',          cmd: 'RAMSRF',      help: 'Build TIN surface, breaklines & contours', glyph: 'tin' },
   { id: 'MM_RAMSPOT',     label: 'Spot Elevation & Slope',          menu: 'Spot Elevation & Slope',          cmd: 'RAMSPOT',     help: 'Label spot elevations & terrain slopes on TIN grid', glyph: 'spot' },
-  { id: 'MM_RAMHA',       label: 'Horizontal Alignment',            menu: 'Horizontal Alignment',            cmd: 'RAMHA',       help: 'Draw/edit horizontal alignment with cubic transitions', glyph: 'halign' },
+  { id: 'MM_RAMHA',       label: 'Horizontal Alignment',            menu: 'Horizontal Alignment',            cmd: 'RAMHA',       help: 'Guided PI alignment with cubic transitions, 100m 2m dual-circle pegs & TS/SC/CS/ST', glyph: 'halign' },
+  { id: 'MM_RAMCURVETBL', label: 'Curve Data Table',                menu: 'Curve Data Table (RAMCURVETBL)',  cmd: 'RAMCURVETBL', help: 'Place Curve Data Table (LH/RH, R & Deg, Ls1/Lc/Ls2, TS/SC/CS/ST coords)', glyph: 'table' },
   { id: 'MM_RAMTRACK2',   label: 'Parallel Track-2 (Double)',       menu: 'Parallel Track-2 (Double)',       cmd: 'RAMTRACK2',   help: 'Generate parallel second-line centerline', glyph: 'track2' },
   { id: 'MM_RAMSTAEQ',    label: 'Add Station Equation',            menu: 'Add Station Equation',            cmd: 'RAMSTAEQ',    help: 'Add realignment station equation (Back = Ahead)', glyph: 'staeq' },
   { id: 'MM_RAMGEO',      label: 'Geometry Editor',                 menu: 'Geometry Editor',                 cmd: 'RAMGEO',      help: 'Edit Ls In/Out, Insert/Move/Delete PIs', glyph: 'geom' },
@@ -625,7 +626,7 @@ const COMMANDS = [
   { id: 'MM_RAMVA',       label: 'Vertical Alignment',              menu: 'Vertical Alignment',              cmd: 'RAMVA',       help: 'Design vertical alignment PVIs & parabolic curves', glyph: 'valign' },
   { id: 'MM_RAMBAND',     label: 'Profile Data Bands',              menu: 'Profile Data Bands',              cmd: 'RAMBAND',     help: 'Configure profile data bands including BG/MG RL', glyph: 'bands' },
   { id: 'MM_RAMTBL',      label: 'Tables & 18-Sheet Excel',         menu: 'Tables & 18-Sheet Excel',         cmd: 'RAMTBL',      help: 'Create CAD tables and export 18-sheet Excel workbook', glyph: 'table' },
-  { id: 'MM_RAMLBL',      label: 'Civil 3D Label Manager',          menu: 'Civil 3D Label Manager (RAMLBL)', cmd: 'RAMLBL',      help: 'Manage Civil 3D-style labels for Points, Alignment, Profile, Surface & Structures', glyph: 'label' },
+  { id: 'MM_RAMLBL',      label: 'Label Manager',                   menu: 'Label Manager (RAMLBL)',          cmd: 'RAMLBL',      help: 'Manage labels for Points, Alignment, Profile, Surface & Structures', glyph: 'label' },
   { id: 'MM_RAMXSEC',     label: 'Cross-Sections',                  menu: 'Cross-Sections',                  cmd: 'RAMXSEC',     help: 'Generate railway cross-sections & Prismoidal volumes', glyph: 'xsec' },
   { id: 'MM_RAMSHEET',    label: 'Plan & Profile Layouts',          menu: 'Plan & Profile Layouts',          cmd: 'RAMSHEET',    help: 'Create framed A1/A3 Plan & Profile sheet layouts', glyph: 'sheet' },
   { id: 'MM_RAMXSHEET',   label: 'Cross-Section Layouts',           menu: 'Cross-Section Layouts',           cmd: 'RAMXSHEET',   help: 'Create synced A1/A3 Cross-Section sheet layouts', glyph: 'xsheet' },
@@ -640,17 +641,26 @@ const COMMANDS = [
   { id: 'MM_RAMKML',      label: 'Export Google Earth KML',         menu: 'Export Google Earth KML',         cmd: 'RAMKML',      help: 'Export centerline & structure pins to KML', glyph: 'kml' },
   { id: 'MM_RAMDEMO',     label: 'Load Demo Project',               menu: 'Load Demo Project',               cmd: 'RAMDEMO',     help: 'Load sample railway corridor project', glyph: 'demo' },
   { id: 'MM_RAMBUILD',    label: 'Rebuild All',                     menu: 'Rebuild All',                     cmd: 'RAMBUILD',    help: 'Rebuild all dynamic alignment & profile layers', glyph: 'rebuild' },
+  { id: 'MM_RAMAUTO',     label: 'Auto-Sync Mode (AUTO/MANUAL)',    menu: 'Auto-Sync Mode (AUTO/MANUAL)',    cmd: 'RAMAUTO',     help: 'Toggle live dynamic cascade updates (AUTO) vs batch dirty flags (MANUAL)', glyph: 'rebuild' },
+  { id: 'MM_RAMSYNC',     label: 'Sync Pending Updates',            menu: 'Sync Pending Updates',            cmd: 'RAMSYNC',     help: 'Incrementally sync only dirty modules & anchored tables/diagrams/labels', glyph: 'rebuild' },
+  { id: 'MM_RAMREFRESH',  label: 'Refresh Selected Object',         menu: 'Refresh Selected Object',         cmd: 'RAMREFRESH',  help: 'Refresh only the selected RAM object layer', glyph: 'rebuild' },
+  { id: 'MM_RAMUPDALIGN', label: 'Update Alignment',                menu: 'Update Alignment',                cmd: 'RAMUPDALIGN', help: 'Rebuild horizontal alignment, chainage & cant', glyph: 'halign' },
+  { id: 'MM_RAMUPDPROF',  label: 'Update Profile',                  menu: 'Update Profile',                  cmd: 'RAMUPDPROF',  help: 'Rebuild ground profile, vertical curves & bands', glyph: 'profile' },
+  { id: 'MM_RAMLBLPT',    label: 'Apply Point Labels',              menu: 'Apply Point Labels (RAMLBLPT)',   cmd: 'RAMLBLPT',    help: 'Draw labels for all survey points', glyph: 'points' },
+  { id: 'MM_RAMLBLAL',    label: 'Apply Alignment Labels',          menu: 'Apply Alignment Labels (RAMLBLAL)', cmd: 'RAMLBLAL',  help: 'Draw stations, TS/SC/CS/ST & curve data labels', glyph: 'label' },
+  { id: 'MM_RAMLBLPR',    label: 'Apply Profile Labels',            menu: 'Apply Profile Labels (RAMLBLPR)', cmd: 'RAMLBLPR',    help: 'Draw PVI, grade (1:N & %), high/low & structure labels', glyph: 'valign' },
+  { id: 'MM_RAMLBLCLR',   label: 'Clear RAM Labels',                menu: 'Clear RAM Labels (RAMLBLCLR)',    cmd: 'RAMLBLCLR',   help: 'Clear point, alignment & surface label layers', glyph: 'layers' },
   { id: 'MM_RAMVALID',    label: 'Run Validation',                  menu: 'Run Validation',                  cmd: 'RAMVALID',    help: 'Run engineering geometry & clearance checks', glyph: 'valid' },
   { id: 'MM_RAMHELP',     label: 'Quick Help',                      menu: 'Quick Help (RAMHELP)',            cmd: 'RAMHELP',     help: 'Open workflow & command shortcut cheat-sheet', glyph: 'help' },
   { id: 'MM_RAMMENU',     label: 'Reload CAD Tools Menu',           menu: 'Reload CAD Tools Menu/Ribbon',    cmd: 'RAMMENU',     help: 'Reload CAD Tools menu bar & Ribbon tab', glyph: 'menu' },
 ];
 
-// 7 Cascading Manager Sub-Menus matching the 7 Ribbon Tab Panels
+// 7 Cascading Manager Drop-Down Menus matching the 7 Ribbon Tab Panels (46 total commands)
 const MENU_GROUPS = [
   {
     uid: 'CADTOOLS_SUB_FILE',
     title: 'File Manager',
-    items: ['MM_RAM', 'MM_RAMPROJ', '---', 'MM_RAMLANDXML', 'MM_RAMXMLIN', 'MM_RAMKML', '---', 'MM_RAMDEMO', 'MM_RAMBUILD', 'MM_RAMVALID', '---', 'MM_RAMHELP', 'MM_RAMMENU'],
+    items: ['MM_RAM', 'MM_RAMPROJ', '---', 'MM_RAMLANDXML', 'MM_RAMXMLIN', 'MM_RAMKML', '---', 'MM_RAMDEMO', 'MM_RAMAUTO', 'MM_RAMSYNC', 'MM_RAMREFRESH', 'MM_RAMBUILD', 'MM_RAMVALID', '---', 'MM_RAMHELP', 'MM_RAMMENU'],
   },
   {
     uid: 'CADTOOLS_SUB_POINT',
@@ -665,12 +675,12 @@ const MENU_GROUPS = [
   {
     uid: 'CADTOOLS_SUB_ALIGN',
     title: 'Alignment Manager',
-    items: ['MM_RAMHA', 'MM_RAMGEO', 'MM_RAMTRACK2', 'MM_RAMSTAEQ', '---', 'MM_RAMCANT', 'MM_RAMCANTDIAG', 'MM_RAMSTR'],
+    items: ['MM_RAMHA', 'MM_RAMCURVETBL', 'MM_RAMGEO', 'MM_RAMTRACK2', 'MM_RAMSTAEQ', '---', 'MM_RAMCANT', 'MM_RAMCANTDIAG', 'MM_RAMSTR', '---', 'MM_RAMUPDALIGN'],
   },
   {
     uid: 'CADTOOLS_SUB_PROF',
     title: 'Profile Manager',
-    items: ['MM_RAMPROF', 'MM_RAMVA', 'MM_RAMBAND', 'MM_RAMMASS'],
+    items: ['MM_RAMPROF', 'MM_RAMVA', 'MM_RAMBAND', 'MM_RAMMASS', '---', 'MM_RAMUPDPROF'],
   },
   {
     uid: 'CADTOOLS_SUB_SEC',
@@ -680,7 +690,7 @@ const MENU_GROUPS = [
   {
     uid: 'CADTOOLS_SUB_LABEL',
     title: 'Label Manager',
-    items: ['MM_RAMLBL', 'MM_RAMTBL', '---', 'MM_RAMFIND', 'MM_RAMINFO', 'MM_RAMLAY'],
+    items: ['MM_RAMLBL', '---', 'MM_RAMLBLPT', 'MM_RAMLBLAL', 'MM_RAMLBLPR', 'MM_RAMLBLCLR', '---', 'MM_RAMTBL', '---', 'MM_RAMFIND', 'MM_RAMINFO', 'MM_RAMLAY'],
   },
 ];
 

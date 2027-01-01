@@ -17,12 +17,32 @@ ram_xsec_sheets : dialog {
     }
     : row {
       : edit_box { key = "ed_bal_t";    label = "Ballast Thk (m):";  edit_width = 8; }
+      : edit_box { key = "ed_subbal_t"; label = "Sub-ballast (m):";  edit_width = 8; }
+      : edit_box { key = "ed_blank_t";  label = "Blanket (m):";      edit_width = 8; }
+    }
+    : row {
       : edit_box { key = "ed_drain_d";  label = "Drain Depth (m):";  edit_width = 8; }
-      : popup_list { key = "pop_vol_method"; label = "Volume Method:"; width = 12; }
+      : edit_box { key = "ed_drain_c";  label = "Drain Conc m2:";    edit_width = 8; }
+      : edit_box { key = "ed_slp_sp";   label = "Sleeper Sp (m):";   edit_width = 8; }
     }
     : row {
       : edit_box { key = "ed_cut_fac";  label = "Cut Factor:";       edit_width = 8; }
       : edit_box { key = "ed_fill_fac"; label = "Fill Factor:";      edit_width = 8; }
+      : popup_list { key = "pop_vol_method"; label = "Volume:"; width = 12; }
+    }
+  }
+
+  : boxed_column {
+    label = "Assemblies by Chainage Range (Different Sections per Length)";
+    : list_box { key = "lst_asm"; height = 4; width = 62; }
+    : row {
+      : edit_box { key = "ed_asm_name"; label = "Name:"; edit_width = 14; }
+      : edit_box { key = "ed_asm_from"; label = "From Sta:"; edit_width = 10; }
+      : edit_box { key = "ed_asm_to";   label = "To Sta:";   edit_width = 10; }
+    }
+    : row {
+      : button { key = "btn_asm_add"; label = "Add Range Using Values Above"; }
+      : button { key = "btn_asm_clr"; label = "Clear Ranges"; }
     }
   }
 
@@ -37,6 +57,7 @@ ram_xsec_sheets : dialog {
   : row {
     : button { key = "btn_calc";   label = "Calculate"; is_default = true; }
     : button { key = "btn_draw";   label = "Draw Sections"; }
+    : button { key = "btn_boq";    label = "Materials BOQ"; }
     : button { key = "btn_mass";   label = "Mass-Haul"; }
     : button { key = "btn_sheets"; label = "P&P Layouts"; }
     : button { key = "btn_xsheet"; label = "XSec Layouts"; }

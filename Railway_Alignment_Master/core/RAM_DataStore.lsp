@@ -39,11 +39,16 @@
         (cons 'doubleTrackSpacing 4.725)
         (cons 'ballastThickness 0.35)
         (cons 'ballastTopWidth 3.50)
+        (cons 'subBallastThickness 0.20)
+        (cons 'blanketThickness 0.30)
+        (cons 'drainConcreteArea 0.42)
+        (cons 'sleeperSpacing 0.60)
         (cons 'cessWidth 0.90)
         (cons 'drainDepth 0.60)
         (cons 'drainWidth 0.80)
         (cons 'benchHeight 6.0)
         (cons 'benchWidth 2.0)
+        (cons 'templateFile "")
         (cons 'volMethod "Prismoidal")
         (cons 'elevPrec 3)
         (cons 'chainPrec 3)
@@ -105,6 +110,7 @@
         (cons 'showMinor T)
         (cons 'showLabels T)
         (cons 'showBoundary T)
+        (cons 'style "Standard 1m/5m (Topographic)")
       )
     )
     (cons 'halign
@@ -160,6 +166,9 @@
         (cons 'samples '())
         (cons 'insertPt '(0.0 0.0 0.0))
         (cons 'missingStations '())
+        ;; Each extra surface: (name kind valueOrSamples colorAci)
+        ;; kind = "OFFSET" (relative to EG) | "LEVEL" (constant datum) | "CSV" ((sta z)...)
+        (cons 'extraSurfaces '())
       )
     )
     (cons 'valign
@@ -184,6 +193,10 @@
         (cons 'gridDy 38.0)
         (cons 'sections '()) ;; (sta gl dl cutArea fillArea leftCatch rightCatch pts)
         (cons 'volumes '())  ;; (staFrom staTo dist cutVol fillVol adjCut adjFill massOrd)
+        ;; Each assembly: (name staFrom staTo formW cutSlp fillSlp balT subBalT blanketT drainD)
+        (cons 'assemblies '())
+        ;; Computed structural materials BOQ alist
+        (cons 'materials '())
       )
     )
     (cons 'layouts
@@ -201,6 +214,18 @@
         (cons 'chainPrec 3)
       )
     )
+    (cons 'dynamic
+      (list
+        (cons 'autoSync T)
+        (cons 'liveLabels T)
+        (cons 'liveReactors T)
+        (cons 'curveTablePts '())
+        (cons 'boqTablePt nil)
+        (cons 'cantDiagPt nil)
+        (cons 'massHaulPt nil)
+        (cons 'freeHaulDist 300.0)
+      )
+    )
     (cons 'dirty
       (list
         (cons 'surface nil)
@@ -212,6 +237,8 @@
         (cons 'designProfile nil)
         (cons 'dataBands nil)
         (cons 'xsec nil)
+        (cons 'structures nil)
+        (cons 'labels nil)
         (cons 'tables nil)
       )
     )
@@ -354,6 +381,7 @@
               (ram:set 'project 'filePath filePath)
               (ram:recent-add filePath)
               (if (fboundp 'ram:nod-save-link) (ram:nod-save-link filePath))
+              (if (fboundp 'ram:reattach-all-reactors) (ram:reattach-all-reactors))
               T
             )
             nil

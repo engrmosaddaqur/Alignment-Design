@@ -150,6 +150,9 @@
       (ram:draw-lwpoly (reverse glPts) "RAM-PROF-GL" nil)
       (ram:draw-lwpoly (reverse dlPts) "RAM-PROF-DESIGN" nil)
 
+      ;; Draw any additional overlaid surfaces (e.g., Subgrade, Stripped, Flood, Proposed CSV)
+      (ram:prof-draw-extra-surfaces samples x0 y0 sta0 datum vExag valHt)
+
       ;; Draw PVI tangents, BVC/PVI/EVC ticks, g1%/g2%, and Crest/Sag/K callouts on RAM-PROF-PVI
       (setq pvis (vl-sort (ram:get 'valign 'pvis) '(lambda (a b) (< (nth 1 a) (nth 1 b)))))
       (if (>= (length pvis) 2)
@@ -273,37 +276,174 @@
   )
 )
 
-(defun ram:dlg-ground-profile ( / dclFile dclId act pt )
-  (setq dclFile (ram:path "dcl/RAM_Profile.dcl"))
-  (setq dclId (load_dialog dclFile))
-  (if (or (not dclId) (not (new_dialog "ram_profile_designer" dclId)))
-    (progn (alert "Failed to load RAM_Profile.dcl") nil)
-    (progn
-      (set_tile "ed_align_name" (ram:safe-str (ram:get 'halign 'name)))
-      (set_tile "ed_srf_name"   (ram:safe-str (ram:get 'surface 'name)))
-      (set_tile "ed_interval"   (rtos (ram:get 'profile 'sampleInterval) 2 1))
-      (set_tile "ed_h_scale"    (rtos (ram:get 'profile 'hScale) 2 0))
-      (set_tile "ed_v_scale"    (rtos (ram:get 'profile 'vScale) 2 0))
-      (set_tile "ed_datum"      (rtos (ram:get 'profile 'datumValue) 2 2))
-      (set_tile "chk_auto_dat"  (if (= (ram:get 'profile 'datumMode) "Automatic") "1" "0"))
-
-      (action_tile "accept"
-        "(ram:set 'profile 'sampleInterval (ram:to-real (get_tile \"ed_interval\") 25.0))
-         (ram:set 'profile 'hScale (ram:to-real (get_tile \"ed_h_scale\") 1000.0))
-         (ram:set 'profile 'vScale (ram:to-real (get_tile \"ed_v_scale\") 100.0))
-         (ram:set 'profile 'datumMode (if (= (get_tile \"chk_auto_dat\") \"1\") \"Automatic\" \"Manual\"))
-         (ram:set 'profile 'datumValue (ram:to-real (get_tile \"ed_datum\") 0.0))
-         (done_dialog 1)"
+(defun ram:prof-interp-csv (sta pairs / i a b d )
+  (cond
+    ((or (not pairs) (= (length pairs) 0)) nil)
+    ((<= sta (car (car pairs))) (cadr (car pairs)))
+    ((>= sta (car (last pairs))) (cadr (last pairs)))
+    (T
+      (setq i 0)
+      (while (and (< i (1- (length pairs))) (> sta (car (nth (1+ i) pairs))))
+        (setq i (1+ i))
       )
-      (action_tile "cancel" "(done_dialog 0)")
-      (setq act (start_dialog))
-      (unload_dialog dclId)
+      (setq a (nth i pairs) b (nth (1+ i) pairs))
+      (setq d (- (car b) (car a)))
+      (if (> (abs d) 1e-6)
+        (+ (cadr a) (* (- (cadr b) (cadr a)) (/ (- sta (car a)) d)))
+        (cadr a)
+      )
+    )
+  )
+)
 
-      (if (= act 1)
-        (progn
-          (setq pt (getpoint "\nPick lower-left insertion point for Profile View: "))
-          (if pt (ram:set 'profile 'insertPt pt))
-          (ram:rebuild-profile)
+(defun ram:prof-draw-extra-surfaces (samples x0 y0 sta0 datum vExag valHt / extras idx es eName eKind eVal eCol lay pts s sta gl z x y )
+  (setq extras (ram:get 'profile 'extraSurfaces))
+  (if (and extras (> (length extras) 0))
+    (progn
+      (setq idx 0)
+      (foreach es extras
+        (setq eName (nth 0 es) eKind (nth 1 es) eVal (nth 2 es))
+        (setq eCol  (if (nth 3 es) (nth 3 es) (nth (rem idx 3) '(4 6 30))))
+        (setq lay   (strcat "RAM-PROF-SRF-" (itoa (1+ idx))))
+        (ram:ensure-layer lay eCol "DASHED" 25)
+        (ram:clear-layer lay)
+        (setq pts '())
+        (foreach s samples
+          (setq sta (nth 0 s) gl (nth 1 s))
+          (setq z
+            (cond
+              ((= eKind "OFFSET") (+ gl (float eVal)))
+              ((= eKind "LEVEL")  (float eVal))
+              ((= eKind "CSV")    (ram:prof-interp-csv sta eVal))
+              (T gl)
+            )
+          )
+          (if z
+            (progn
+              (setq x (+ x0 (- sta sta0)))
+              (setq y (+ y0 (* (- z datum) vExag)))
+              (setq pts (cons (list x y) pts))
+            )
+          )
+        )
+        (if (>= (length pts) 2)
+          (progn
+            (ram:draw-lwpoly (reverse pts) lay nil)
+            (ram:draw-text (list (+ (car (car pts)) valHt) (cadr (car pts)) 0.0)
+                           eName valHt lay 0.0 0 2)
+          )
+        )
+        (setq idx (1+ idx))
+      )
+    )
+  )
+)
+
+(defun ram:prof-load-csv-surface (path / fp ln toks sta z res )
+  (setq res '())
+  (if (and path (findfile path) (setq fp (open path "r")))
+    (progn
+      (while (setq ln (read-line fp))
+        (setq toks (ram:split-str ln ",;"))
+        (if (>= (length toks) 2)
+          (progn
+            (setq sta (ram:parse-chainage (nth 0 toks)))
+            (setq z   (ram:to-real (nth 1 toks) nil))
+            (if (and sta z) (setq res (cons (list sta z) res)))
+          )
+        )
+      )
+      (close fp)
+      (vl-sort res '(lambda (a b) (< (car a) (car b))))
+    )
+    nil
+  )
+)
+
+(defun ram:dlg-ground-profile ( / dclFile dclId act pt extras xsName xsVal csvPath pairs loopFlag )
+  (setq loopFlag T)
+  (while loopFlag
+    (setq dclFile (ram:path "dcl/RAM_Profile.dcl"))
+    (setq dclId (load_dialog dclFile))
+    (if (or (not dclId) (not (new_dialog "ram_profile_designer" dclId)))
+      (progn (alert "Failed to load RAM_Profile.dcl") (setq loopFlag nil))
+      (progn
+        (set_tile "ed_align_name" (ram:safe-str (ram:get 'halign 'name)))
+        (set_tile "ed_srf_name"   (ram:safe-str (ram:get 'surface 'name)))
+        (set_tile "ed_interval"   (rtos (ram:get 'profile 'sampleInterval) 2 1))
+        (set_tile "ed_h_scale"    (rtos (ram:get 'profile 'hScale) 2 0))
+        (set_tile "ed_v_scale"    (rtos (ram:get 'profile 'vScale) 2 0))
+        (set_tile "ed_datum"      (rtos (ram:get 'profile 'datumValue) 2 2))
+        (set_tile "chk_auto_dat"  (if (= (ram:get 'profile 'datumMode) "Automatic") "1" "0"))
+        (set_tile "ed_xs_name"    "Subgrade")
+        (set_tile "ed_xs_val"     "-0.85")
+
+        (setq extras (ram:get 'profile 'extraSurfaces))
+        (start_list "lst_extra_srf")
+        (if (and extras (> (length extras) 0))
+          (foreach es extras
+            (add_list (strcat (nth 0 es) " [" (nth 1 es) ": "
+                              (if (= (nth 1 es) "CSV")
+                                (strcat (itoa (length (nth 2 es))) " pts")
+                                (rtos (float (nth 2 es)) 2 2))
+                              "]"))
+          )
+          (add_list "(No extra surfaces - click below to add)")
+        )
+        (end_list)
+
+        (action_tile "btn_add_off"
+          "(setq xsName (get_tile \"ed_xs_name\") xsVal (ram:to-real (get_tile \"ed_xs_val\") -0.85))(done_dialog 2)")
+        (action_tile "btn_add_lvl"
+          "(setq xsName (get_tile \"ed_xs_name\") xsVal (ram:to-real (get_tile \"ed_xs_val\") 10.0))(done_dialog 3)")
+        (action_tile "btn_add_csv"
+          "(setq xsName (get_tile \"ed_xs_name\"))(done_dialog 4)")
+        (action_tile "btn_clr_srf" "(done_dialog 5)")
+        (action_tile "accept"
+          "(ram:set 'profile 'sampleInterval (ram:to-real (get_tile \"ed_interval\") 25.0))
+           (ram:set 'profile 'hScale (ram:to-real (get_tile \"ed_h_scale\") 1000.0))
+           (ram:set 'profile 'vScale (ram:to-real (get_tile \"ed_v_scale\") 100.0))
+           (ram:set 'profile 'datumMode (if (= (get_tile \"chk_auto_dat\") \"1\") \"Automatic\" \"Manual\"))
+           (ram:set 'profile 'datumValue (ram:to-real (get_tile \"ed_datum\") 0.0))
+           (done_dialog 1)"
+        )
+        (action_tile "cancel" "(done_dialog 0)")
+        (setq act (start_dialog))
+        (unload_dialog dclId)
+
+        (cond
+          ((= act 0) (setq loopFlag nil))
+          ((= act 1)
+           (setq pt (getpoint "\nPick lower-left insertion point for Profile View: "))
+           (if pt (ram:set 'profile 'insertPt pt))
+           (ram:rebuild-profile)
+           (setq loopFlag nil)
+          )
+          ((= act 2)
+           (if (= (ram:safe-str xsName) "") (setq xsName "Subgrade"))
+           (ram:set 'profile 'extraSurfaces
+             (append (ram:get 'profile 'extraSurfaces)
+                     (list (list xsName "OFFSET" xsVal nil))))
+          )
+          ((= act 3)
+           (if (= (ram:safe-str xsName) "") (setq xsName "Flood Level"))
+           (ram:set 'profile 'extraSurfaces
+             (append (ram:get 'profile 'extraSurfaces)
+                     (list (list xsName "LEVEL" xsVal nil))))
+          )
+          ((= act 4)
+           (setq csvPath (getfiled "Select Secondary Surface (Sta,Z CSV)" "" "csv;txt" 4))
+           (if (and csvPath (setq pairs (ram:prof-load-csv-surface csvPath)))
+             (progn
+               (if (= (ram:safe-str xsName) "") (setq xsName "Surface-2"))
+               (ram:set 'profile 'extraSurfaces
+                 (append (ram:get 'profile 'extraSurfaces)
+                         (list (list xsName "CSV" pairs nil))))
+             )
+           )
+          )
+          ((= act 5) (ram:set 'profile 'extraSurfaces '()))
+          (T (setq loopFlag nil))
         )
       )
     )

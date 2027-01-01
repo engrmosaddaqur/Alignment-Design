@@ -1,5 +1,5 @@
 ;;; ===========================================================================
-;;; 16_LabelManager.lsp - Civil 3D-Style Label Manager (RAMLBL) v1.0
+;;; 16_LabelManager.lsp - Label Manager (RAMLBL) v1.0
 ;;; Unified information display & label styling across:
 ;;;   - Survey Points (P / E / N / Z / D + Leader tick)
 ;;;   - Horizontal Alignment (Stations, TS/SC/CS/ST, Curve Data, ROW)
@@ -394,6 +394,84 @@
   T
 )
 
+;; Silent auto-update for active labels during dynamic sync (respects liveLabels toggle)
+(defun ram:lbl-redraw-active-auto ( / mm ht prec )
+  (setq mm (if (ram:lbl-get 'textMm) (ram:lbl-get 'textMm) 1.6))
+  (setq ht (ram:text-ht mm))
+  (setq prec (if (ram:lbl-get 'prec) (ram:lbl-get 'prec) 3))
+  (if (and (ram:get 'points 'list)
+           (or (ram:lbl-get 'ptNum) (ram:lbl-get 'ptElev) (ram:lbl-get 'ptDesc)
+               (ram:lbl-get 'ptEast) (ram:lbl-get 'ptNorth)))
+    (ram:lbl-draw-points ht prec)
+  )
+  (if (and (ram:get 'halign 'elements)
+           (or (ram:lbl-get 'alSta) (ram:lbl-get 'alGeom) (ram:lbl-get 'alCurv) (ram:lbl-get 'alRow)))
+    (ram:lbl-draw-alignment ht prec)
+  )
+  (if (and (ram:get 'valign 'pvis)
+           (or (ram:lbl-get 'prPvi) (ram:lbl-get 'prGrad) (ram:lbl-get 'prHl) (ram:lbl-get 'prStr)))
+    (ram:lbl-draw-profile ht prec)
+  )
+  (if (and (ram:get 'structures 'list) (ram:lbl-get 'stPlan))
+    (ram:lbl-draw-structures ht)
+  )
+  T
+)
+
+(defun ram:lbl-apply-preset ( mode / )
+  (cond
+    ((= mode "ALL")
+      (foreach k '("lbl_pt_num" "lbl_pt_elev" "lbl_pt_desc" "lbl_pt_east" "lbl_pt_north" "lbl_pt_lead"
+                   "lbl_al_sta" "lbl_al_geom" "lbl_al_curv" "lbl_al_row"
+                   "lbl_pr_pvi" "lbl_pr_grad" "lbl_pr_hl" "lbl_pr_str"
+                   "lbl_sf_spot" "lbl_st_plan")
+        (set_tile k "1")
+      )
+      (set_tile "lbl_status" "Preset applied: All Labels ON.")
+    )
+    ((= mode "PRINT")
+      (foreach k '("lbl_pt_num" "lbl_pt_elev"
+                   "lbl_al_sta" "lbl_al_geom" "lbl_al_curv"
+                   "lbl_pr_pvi" "lbl_pr_grad" "lbl_pr_hl" "lbl_pr_str"
+                   "lbl_st_plan")
+        (set_tile k "1")
+      )
+      (foreach k '("lbl_pt_desc" "lbl_pt_east" "lbl_pt_north" "lbl_pt_lead"
+                   "lbl_al_row" "lbl_sf_spot")
+        (set_tile k "0")
+      )
+      (set_tile "lbl_status" "Preset applied: Print Minimal (clean plotting).")
+    )
+    ((= mode "SURVEY")
+      (foreach k '("lbl_pt_num" "lbl_pt_elev" "lbl_pt_desc" "lbl_pt_east" "lbl_pt_north" "lbl_pt_lead"
+                   "lbl_sf_spot" "lbl_st_plan")
+        (set_tile k "1")
+      )
+      (foreach k '("lbl_al_sta" "lbl_al_geom" "lbl_al_curv" "lbl_al_row"
+                   "lbl_pr_pvi" "lbl_pr_grad" "lbl_pr_hl" "lbl_pr_str")
+        (set_tile k "0")
+      )
+      (set_tile "lbl_status" "Preset applied: Field Survey (Points & Surface).")
+    )
+  )
+)
+
+(defun ram:lbl-autoscale-tiles ( / sc mm step )
+  (setq sc (ram:get 'project 'plotScale))
+  (if (or (not sc) (<= sc 0.0)) (setq sc 1000.0))
+  (cond
+    ((<= sc 500.0)  (setq mm 1.8 step 20.0))
+    ((<= sc 1000.0) (setq mm 1.6 step 50.0))
+    ((<= sc 2500.0) (setq mm 2.0 step 100.0))
+    (T              (setq mm 2.2 step 200.0))
+  )
+  (set_tile "lbl_ht"   (rtos mm 2 2))
+  (set_tile "lbl_step" (rtos step 2 1))
+  (set_tile "lbl_status"
+    (strcat "Auto-Scaled for 1:" (rtos sc 2 0) " -> " (rtos mm 2 1) "mm, step " (rtos step 2 0) "m.")
+  )
+)
+
 (defun ram:dlg-label-manager ( / dclFile dclId result )
   (setq dclFile (ram:path "dcl/RAM_Labels.dcl"))
   (if (not (findfile dclFile))
@@ -421,6 +499,11 @@
           (set_tile "lbl_ht"       (rtos (if (ram:lbl-get 'textMm)  (ram:lbl-get 'textMm)  1.6) 2 2))
           (set_tile "lbl_step"     (rtos (if (ram:lbl-get 'staStep) (ram:lbl-get 'staStep) 50.0) 2 1))
           (set_tile "lbl_prec"     (itoa (if (ram:lbl-get 'prec)    (ram:lbl-get 'prec)    3)))
+
+          (action_tile "btn_pre_all"    "(ram:lbl-apply-preset \"ALL\")")
+          (action_tile "btn_pre_print"  "(ram:lbl-apply-preset \"PRINT\")")
+          (action_tile "btn_pre_survey" "(ram:lbl-apply-preset \"SURVEY\")")
+          (action_tile "btn_autoscale"  "(ram:lbl-autoscale-tiles)")
 
           (action_tile "btn_apply"
             (strcat
@@ -463,6 +546,37 @@
   )
 )
 
-(defun c:RAMLBL () (ram:dlg-label-manager) (princ))
+(defun ram:lbl-cmd-points ( / mm ht prec n )
+  (setq mm (if (ram:lbl-get 'textMm) (ram:lbl-get 'textMm) 1.6))
+  (setq ht (ram:text-ht mm))
+  (setq prec (if (ram:lbl-get 'prec) (ram:lbl-get 'prec) 3))
+  (setq n (ram:lbl-draw-points ht prec))
+  (princ (strcat "\n[RAM] Point labels updated: " (itoa n) "\n"))
+  T
+)
+
+(defun ram:lbl-cmd-alignment ( / mm ht prec n )
+  (setq mm (if (ram:lbl-get 'textMm) (ram:lbl-get 'textMm) 1.6))
+  (setq ht (ram:text-ht mm))
+  (setq prec (if (ram:lbl-get 'prec) (ram:lbl-get 'prec) 3))
+  (setq n (ram:lbl-draw-alignment ht prec))
+  (princ (strcat "\n[RAM] Alignment labels updated: " (itoa n) "\n"))
+  T
+)
+
+(defun ram:lbl-cmd-profile ( / mm ht prec n )
+  (setq mm (if (ram:lbl-get 'textMm) (ram:lbl-get 'textMm) 1.6))
+  (setq ht (ram:text-ht mm))
+  (setq prec (if (ram:lbl-get 'prec) (ram:lbl-get 'prec) 3))
+  (setq n (ram:lbl-draw-profile ht prec))
+  (princ (strcat "\n[RAM] Profile labels updated: " (itoa n) "\n"))
+  T
+)
+
+(defun c:RAMLBL    () (ram:dlg-label-manager) (princ))
+(defun c:RAMLBLPT  () (ram:with-undo 'ram:lbl-cmd-points) (princ))
+(defun c:RAMLBLAL  () (ram:with-undo 'ram:lbl-cmd-alignment) (princ))
+(defun c:RAMLBLPR  () (ram:with-undo 'ram:lbl-cmd-profile) (princ))
+(defun c:RAMLBLCLR () (ram:with-undo 'ram:lbl-clear-all) (princ))
 
 (princ)

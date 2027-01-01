@@ -162,6 +162,17 @@
   )
 )
 
+(defun ram:draw-circle (center rad lay / )
+  (entmakex
+    (list
+      '(0 . "CIRCLE")
+      (cons 8 lay)
+      (cons 10 (list (car center) (cadr center) (if (and (>= (length center) 3) (caddr center)) (caddr center) 0.0)))
+      (cons 40 (max 0.01 (float rad)))
+    )
+  )
+)
+
 ;; Create attributed AutoCAD block definition via pure entmake (LT safe)
 (defun ram:ensure-struct-block (blkName strType / )
   (if (tblsearch "BLOCK" blkName)

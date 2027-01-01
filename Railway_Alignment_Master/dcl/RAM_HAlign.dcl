@@ -27,6 +27,7 @@ ram_halign_designer : dialog {
     : button { key = "btn_from_pl";  label = "From Polyline"; }
     : button { key = "btn_preview";  label = "Ghost Preview"; }
     : button { key = "btn_create";   label = "Redraw"; }
+    : button { key = "btn_curvetbl"; label = "Curve Table"; }
     : cancel_button { key = "cancel"; label = "Close"; is_cancel = true; }
   }
 }

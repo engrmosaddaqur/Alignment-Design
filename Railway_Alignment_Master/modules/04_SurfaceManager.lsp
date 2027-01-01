@@ -303,13 +303,21 @@
   chains
 )
 
-(defun ram:srf-draw-surface ( / tris minZ maxZ majInt minInt lvl seg segs chains isMaj lay lblHt midIdx pMid pNext ang )
+(defun ram:srf-draw-surface ( / tris minZ maxZ majInt minInt lvl seg segs chains isMaj lay lblHt midIdx pMid pNext ang
+                                srfStyle zFrac bandCol bandLay slopePct p0 p1 p2 dz1 dz2 dxy )
   (ram:create-project-layers)
   (ram:clear-layer "RAM-SRF-TIN")
   (ram:clear-layer "RAM-SRF-MAJ")
   (ram:clear-layer "RAM-SRF-MIN")
   (ram:clear-layer "RAM-SRF-CLBL")
   (ram:clear-layer "RAM-SRF-BND")
+  (ram:clear-layer "RAM-SRF-BAND-LOW")
+  (ram:clear-layer "RAM-SRF-BAND-MID")
+  (ram:clear-layer "RAM-SRF-BAND-HI")
+  (ram:clear-layer "RAM-SRF-SLOPE")
+
+  (setq srfStyle (ram:safe-str (ram:get 'surface 'style)))
+  (if (= srfStyle "") (setq srfStyle "Standard 1m/5m (Topographic)"))
 
   (if (and (ram:get 'surface 'showBoundary) (>= (length (ram:get 'surface 'outerBoundary)) 3))
     (ram:draw-lwpoly (ram:get 'surface 'outerBoundary) "RAM-SRF-BND" T)
@@ -319,11 +327,6 @@
   (if (= (length tris) 0)
     (princ "\n[RAM] No TIN triangles to draw.")
     (progn
-      (if (ram:get 'surface 'showTin)
-        (foreach tr tris
-          (ram:draw-3dface (nth 0 tr) (nth 1 tr) (nth 2 tr) "RAM-SRF-TIN")
-        )
-      )
       (setq minZ 1e12 maxZ -1e12)
       (foreach tr tris
         (foreach p tr
@@ -331,6 +334,39 @@
           (if (> (caddr p) maxZ) (setq maxZ (caddr p)))
         )
       )
+
+      (if (wcmatch (strcase srfStyle) "*SLOPE*")
+        (progn
+          (ram:ensure-layer "RAM-SRF-SLOPE" 1 "CONTINUOUS" 18)
+          (foreach tr tris
+            (setq p0 (nth 0 tr) p1 (nth 1 tr) p2 (nth 2 tr))
+            (setq dz1 (abs (- (caddr p1) (caddr p0))))
+            (setq dz2 (abs (- (caddr p2) (caddr p0))))
+            (setq dxy (max 0.1 (max (ram:dist2d p0 p1) (ram:dist2d p0 p2))))
+            (setq slopePct (* 100.0 (/ (max dz1 dz2) dxy)))
+            (if (> slopePct 10.0)
+              (ram:draw-3dface p0 p1 p2 "RAM-SRF-SLOPE")
+              (if (ram:get 'surface 'showTin)
+                (ram:draw-3dface p0 p1 p2 "RAM-SRF-TIN")
+              )
+            )
+          )
+        )
+        (if (ram:get 'surface 'showTin)
+          (foreach tr tris
+            (ram:draw-3dface (nth 0 tr) (nth 1 tr) (nth 2 tr) "RAM-SRF-TIN")
+          )
+        )
+      )
+
+      (if (wcmatch (strcase srfStyle) "*ELEVATION*")
+        (progn
+          (ram:ensure-layer "RAM-SRF-BAND-LOW" 5 "CONTINUOUS" 18)
+          (ram:ensure-layer "RAM-SRF-BAND-MID" 3 "CONTINUOUS" 18)
+          (ram:ensure-layer "RAM-SRF-BAND-HI"  1 "CONTINUOUS" 18)
+        )
+      )
+
       (setq majInt (max 0.1 (ram:get 'surface 'majorInt)))
       (setq minInt (max 0.05 (ram:get 'surface 'minorInt)))
       (setq lblHt  (ram:text-ht 1.4))
@@ -340,7 +376,20 @@
         (if (or (and isMaj (ram:get 'surface 'showMajor))
                 (and (not isMaj) (ram:get 'surface 'showMinor)))
           (progn
-            (setq lay (if isMaj "RAM-SRF-MAJ" "RAM-SRF-MIN"))
+            (if (wcmatch (strcase srfStyle) "*ELEVATION*")
+              (progn
+                (setq zFrac (/ (- lvl minZ) (max 0.01 (- maxZ minZ))))
+                (setq bandLay
+                  (cond
+                    ((< zFrac 0.33) "RAM-SRF-BAND-LOW")
+                    ((< zFrac 0.67) "RAM-SRF-BAND-MID")
+                    (T              "RAM-SRF-BAND-HI")
+                  )
+                )
+                (setq lay bandLay)
+              )
+              (setq lay (if isMaj "RAM-SRF-MAJ" "RAM-SRF-MIN"))
+            )
             (setq segs '())
             (foreach tr tris
               (if (setq seg (ram:srf-contour-seg tr lvl))
@@ -366,7 +415,7 @@
         (setq lvl (+ lvl minInt))
       )
       (ram:clear-dirty 'contours)
-      (princ "\n[RAM] Surface triangles, constrained contours, and elevation labels drawn.")
+      (princ (strcat "\n[RAM] Surface drawn (Style: " srfStyle ")."))
     )
   )
 )
@@ -383,7 +432,7 @@
   (reverse pts)
 )
 
-(defun ram:dlg-surface-manager ( / dclFile dclId grps gIdx act ent verts h pt z )
+(defun ram:dlg-surface-manager ( / dclFile dclId grps gIdx styles sIdx act ent verts h pt z )
   (setq dclFile (ram:path "dcl/RAM_Surface.dcl"))
   (setq dclId (load_dialog dclFile))
   (if (or (not dclId) (not (new_dialog "ram_surface_manager" dclId)))
@@ -402,6 +451,16 @@
         (strcat "Triangles: " (itoa (length (ram:get 'surface 'triangles)))
                 "  |  Breaklines: " (itoa (length (ram:get 'surface 'breaklines)))))
 
+      (setq styles '("Standard 1m/5m (Topographic)"
+                     "Detailed 0.5m/2.5m (Design)"
+                     "Elevation Color Bands"
+                     "Slope & Contours (Analysis)"))
+      (start_list "pop_srf_style")
+      (mapcar 'add_list styles)
+      (end_list)
+      (setq sIdx (vl-position (ram:get 'surface 'style) styles))
+      (set_tile "pop_srf_style" (itoa (if sIdx sIdx 0)))
+
       (setq grps (mapcar 'car (ram:get 'groups 'list)))
       (start_list "pop_grp")
       (mapcar 'add_list grps)
@@ -409,8 +468,16 @@
       (setq gIdx (vl-position (ram:get 'surface 'pointGroup) grps))
       (set_tile "pop_grp" (itoa (if gIdx gIdx 0)))
 
-      (action_tile "btn_create"  "(ram:srf-save-tiles grps)(done_dialog 1)")
-      (action_tile "btn_rebuild" "(ram:srf-save-tiles grps)(done_dialog 2)")
+      (action_tile "pop_srf_style"
+        "(cond
+           ((= $value \"0\") (set_tile \"ed_maj_int\" \"5.00\")(set_tile \"ed_min_int\" \"1.00\")(set_tile \"chk_tin\" \"0\"))
+           ((= $value \"1\") (set_tile \"ed_maj_int\" \"2.50\")(set_tile \"ed_min_int\" \"0.50\")(set_tile \"chk_tin\" \"0\"))
+           ((= $value \"2\") (set_tile \"ed_maj_int\" \"2.00\")(set_tile \"ed_min_int\" \"0.50\")(set_tile \"chk_major\" \"1\")(set_tile \"chk_minor\" \"1\"))
+           ((= $value \"3\") (set_tile \"ed_maj_int\" \"2.00\")(set_tile \"ed_min_int\" \"1.00\")(set_tile \"chk_tin\" \"1\"))
+         )"
+      )
+      (action_tile "btn_create"  "(ram:srf-save-tiles grps styles)(done_dialog 1)")
+      (action_tile "btn_rebuild" "(ram:srf-save-tiles grps styles)(done_dialog 2)")
       (action_tile "btn_query"   "(done_dialog 3)")
       (action_tile "btn_brk"     "(done_dialog 4)")
       (action_tile "btn_bnd"     "(done_dialog 5)")
@@ -440,7 +507,8 @@
              (setq h (ram:attach-object-reactor ent "BRK"))
              (if h (ram:set 'surface 'breaklineHandles (cons h (ram:get 'surface 'breaklineHandles))))
              (ram:mark-dirty 'surface)
-             (princ "\n[RAM] Breakline registered with edge constraint. Rebuild surface to apply.")
+             (if (fboundp 'ram:auto-sync-if-enabled) (ram:auto-sync-if-enabled))
+             (princ "\n[RAM] Breakline registered with live reactor & edge constraint.")
            )
          )
         )
@@ -451,7 +519,8 @@
              (ram:set 'surface 'outerBoundary (ram:extract-poly-verts ent))
              (ram:set 'surface 'outerBoundaryHandle (ram:attach-object-reactor ent "OBND"))
              (ram:mark-dirty 'surface)
-             (princ "\n[RAM] Outer boundary set.")
+             (if (fboundp 'ram:auto-sync-if-enabled) (ram:auto-sync-if-enabled))
+             (princ "\n[RAM] Outer boundary set with live reactor.")
            )
          )
         )
@@ -461,6 +530,7 @@
            (progn
              (ram:set 'surface 'hideBoundary (ram:extract-poly-verts ent))
              (ram:mark-dirty 'surface)
+             (if (fboundp 'ram:auto-sync-if-enabled) (ram:auto-sync-if-enabled))
              (princ "\n[RAM] Hide boundary set.")
            )
          )
@@ -470,9 +540,10 @@
   )
 )
 
-(defun ram:srf-save-tiles (grps / )
+(defun ram:srf-save-tiles (grps styles / )
   (ram:set 'surface 'name         (get_tile "ed_srf_name"))
   (ram:set 'surface 'pointGroup   (nth (atoi (get_tile "pop_grp")) grps))
+  (if styles (ram:set 'surface 'style (nth (atoi (get_tile "pop_srf_style")) styles)))
   (ram:set 'surface 'majorInt     (ram:to-real (get_tile "ed_maj_int") 1.0))
   (ram:set 'surface 'minorInt     (ram:to-real (get_tile "ed_min_int") 0.2))
   (ram:set 'surface 'maxTriLen    (ram:to-real (get_tile "ed_max_len") 150.0))

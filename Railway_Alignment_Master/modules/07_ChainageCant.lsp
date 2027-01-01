@@ -193,10 +193,8 @@
   (reverse records)
 )
 
-(defun ram:draw-cant-diagram ( / pt x0 y0 records rec pts startSta yScale ht )
-  (setq pt (getpoint "\nPick insertion point for Cant Runoff Diagram: "))
-  (if (not pt)
-    nil
+(defun ram:cant-render-diagram (pt / x0 y0 records rec pts startSta yScale ht )
+  (if pt
     (progn
       (ram:create-project-layers)
       (ram:clear-layer "RAM-CANT-DIAG")
@@ -223,9 +221,24 @@
           (* ht 0.85) "RAM-CANT-DIAG" 0.0 1 0
         )
       )
-      (princ "\n[RAM] Cant runoff diagram drawn on layer RAM-CANT-DIAG.")
     )
   )
+)
+
+(defun ram:draw-cant-diagram ( / pt )
+  (setq pt (getpoint "\nPick insertion point for Cant Runoff Diagram: "))
+  (if pt
+    (progn
+      (ram:set 'dynamic 'cantDiagPt pt)
+      (ram:cant-render-diagram pt)
+      (princ "\n[RAM] Cant runoff diagram drawn on RAM-CANT-DIAG (dynamic auto-update enabled).")
+    )
+  )
+)
+
+(defun ram:cant-redraw-diagram-auto ( / pt )
+  (setq pt (ram:get 'dynamic 'cantDiagPt))
+  (if pt (ram:cant-render-diagram pt))
 )
 
 (defun ram:dlg-chainage-cant ( / dclFile dclId act intervals idx )
