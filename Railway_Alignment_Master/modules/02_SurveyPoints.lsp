@@ -1,5 +1,5 @@
 ;;; ===========================================================================
-;;; 02_SurveyPoints.lsp - Module 02: PENZD Survey Point Import & Manager (v1.0)
+;;; 02_SurveyPoints.lsp - Module 02: PENZD Survey Point Import & Edit (v1.0)
 ;;;   - Error-proof CSV/TXT parser (skips blanks, # comments & bad numeric rows)
 ;;;   - Duplicate Resolution Policy: Skip | Renumber | Replace
 ;;;   - Pick & Edit directly in AutoCAD Drawing Area + Find by Number & Zoom

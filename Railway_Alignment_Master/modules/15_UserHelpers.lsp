@@ -42,7 +42,7 @@
      (list "Pending edits detected -> Next: Click Rebuild All to sync drawings." 24)
     )
     (T
-     (list "Project ready -> Next: Validate, Export 18-Sheet Excel, or Batch PDF." 25)
+     (list "Project ready -> Next: Validate, Export 21-Sheet Excel, or Batch PDF." 25)
     )
   )
 )

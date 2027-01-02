@@ -2,7 +2,7 @@
 // Zero-dependency builder for AutoCAD partial CUIX package:
 //   Railway_Alignment_Master/menu/CAD_Tools_RAM.cuix
 // Generates crisp, supersampled, transparent-background AutoCAD-style 16x16 &
-// 32x32 PNG icons for every command (46 commands) and builds a strictly
+// 32x32 PNG icons for every command (60 commands) and builds a strictly
 // column-and-row-aligned "CAD Tools" Ribbon Tab & Pull-Down Menu with FULL names.
 
 import fs from 'node:fs';
@@ -607,15 +607,17 @@ function esc(str) {
 
 // Full command names on BOTH Ribbon Tab and Pull-Down Menu + AutoCAD-style icon glyph
 const COMMANDS = [
-  { id: 'MM_RAM',         label: 'Main Control Panel (RAM)',        menu: 'Main Control Panel (RAM)',        cmd: 'RAM',         help: 'Open Railway Alignment Master v1.0 Control Panel', glyph: 'panel' },
-  { id: 'MM_RAMPROJ',     label: 'Project Manager',                 menu: 'Project Manager',                 cmd: 'RAMPROJ',     help: 'Configure scale, gauge, criteria, title block & georef', glyph: 'project' },
+  { id: 'MM_RAM',         label: 'Main Control Panel (RAM)',        menu: 'Main Control Panel (RAM)',        cmd: 'RAM',         help: 'Open Alignment Master v1.0 Control Panel', glyph: 'panel' },
+  { id: 'MM_RAMPROJ',     label: 'Project',                         menu: 'Project',                         cmd: 'RAMPROJ',     help: 'Configure scale, gauge, criteria, title block & georef', glyph: 'project' },
   { id: 'MM_RAMIMP',      label: 'Survey Point Import',             menu: 'Survey Point Import',             cmd: 'RAMIMP',      help: 'Import PENZD CSV/TXT survey points', glyph: 'import' },
-  { id: 'MM_RAMPTS',      label: 'Survey Point Manager',            menu: 'Survey Point Manager',            cmd: 'RAMPTS',      help: 'View, find, or edit survey points', glyph: 'points' },
+  { id: 'MM_RAMPTS',      label: 'Survey Points',                   menu: 'Survey Points',                   cmd: 'RAMPTS',      help: 'View, find, or edit survey points', glyph: 'points' },
   { id: 'MM_RAMEDITPT',   label: 'Pick & Edit Point',               menu: 'Pick & Edit Point',               cmd: 'RAMEDITPT',   help: 'Pick and edit nearest survey point Z / description', glyph: 'edit' },
-  { id: 'MM_RAMGRP',      label: 'Point Group Manager',             menu: 'Point Group Manager',             cmd: 'RAMGRP',      help: 'Manage survey point groups', glyph: 'groups' },
+  { id: 'MM_RAMGRP',      label: 'Point Groups',                    menu: 'Point Groups',                    cmd: 'RAMGRP',      help: 'Manage survey point groups', glyph: 'groups' },
   { id: 'MM_RAMSRF',      label: 'TIN Surface & Contours',          menu: 'TIN Surface & Contours',          cmd: 'RAMSRF',      help: 'Build TIN surface, breaklines & contours', glyph: 'tin' },
+  { id: 'MM_RAMSRFMGR',   label: 'Multi-Surface',                   menu: 'Multi-Surface (RAMSRFMGR)',       cmd: 'RAMSRFMGR',   help: 'Manage multiple named surfaces (EG, Sub-Grade, Proposed FG)', glyph: 'tin' },
   { id: 'MM_RAMSPOT',     label: 'Spot Elevation & Slope',          menu: 'Spot Elevation & Slope',          cmd: 'RAMSPOT',     help: 'Label spot elevations & terrain slopes on TIN grid', glyph: 'spot' },
-  { id: 'MM_RAMHA',       label: 'Horizontal Alignment',            menu: 'Horizontal Alignment',            cmd: 'RAMHA',       help: 'Guided PI alignment with cubic transitions, 100m 2m dual-circle pegs & TS/SC/CS/ST', glyph: 'halign' },
+  { id: 'MM_RAMHA',       label: 'Horizontal Alignment',            menu: 'Horizontal Alignment',            cmd: 'RAMHA',       help: 'Guided PI alignment with Clothoid / Cubic transitions, 100m 2m dual-circle pegs & TS/SC/CS/ST', glyph: 'halign' },
+  { id: 'MM_RAMALNMGR',   label: 'Multi-Alignment',                 menu: 'Multi-Alignment (RAMALNMGR)',     cmd: 'RAMALNMGR',   help: 'Manage multiple named alignments (Main Line, Loop, Siding, Yard)', glyph: 'halign' },
   { id: 'MM_RAMCURVETBL', label: 'Curve Data Table',                menu: 'Curve Data Table (RAMCURVETBL)',  cmd: 'RAMCURVETBL', help: 'Place Curve Data Table (LH/RH, R & Deg, Ls1/Lc/Ls2, TS/SC/CS/ST coords)', glyph: 'table' },
   { id: 'MM_RAMTRACK2',   label: 'Parallel Track-2 (Double)',       menu: 'Parallel Track-2 (Double)',       cmd: 'RAMTRACK2',   help: 'Generate parallel second-line centerline', glyph: 'track2' },
   { id: 'MM_RAMSTAEQ',    label: 'Add Station Equation',            menu: 'Add Station Equation',            cmd: 'RAMSTAEQ',    help: 'Add realignment station equation (Back = Ahead)', glyph: 'staeq' },
@@ -624,15 +626,16 @@ const COMMANDS = [
   { id: 'MM_RAMCANTDIAG', label: 'Cant Runoff Diagram',             menu: 'Cant Runoff Diagram',             cmd: 'RAMCANTDIAG', help: 'Draw superelevation / cant runoff diagram', glyph: 'cantdiag' },
   { id: 'MM_RAMPROF',     label: 'Ground Profile & View',           menu: 'Ground Profile & View',           cmd: 'RAMPROF',     help: 'Draw ground profile, grid, PVI tangents & RL band', glyph: 'profile' },
   { id: 'MM_RAMVA',       label: 'Vertical Alignment',              menu: 'Vertical Alignment',              cmd: 'RAMVA',       help: 'Design vertical alignment PVIs & parabolic curves', glyph: 'valign' },
+  { id: 'MM_RAMPVIMOVE',  label: 'Live Move PVI',                   menu: 'Live Move PVI (RAMPVIMOVE)',      cmd: 'RAMPVIMOVE',  help: 'Pick & drag any PVI directly inside the Profile View', glyph: 'valign' },
   { id: 'MM_RAMBAND',     label: 'Profile Data Bands',              menu: 'Profile Data Bands',              cmd: 'RAMBAND',     help: 'Configure profile data bands including BG/MG RL', glyph: 'bands' },
-  { id: 'MM_RAMTBL',      label: 'Tables & 18-Sheet Excel',         menu: 'Tables & 18-Sheet Excel',         cmd: 'RAMTBL',      help: 'Create CAD tables and export 18-sheet Excel workbook', glyph: 'table' },
-  { id: 'MM_RAMLBL',      label: 'Label Manager',                   menu: 'Label Manager (RAMLBL)',          cmd: 'RAMLBL',      help: 'Manage labels for Points, Alignment, Profile, Surface & Structures', glyph: 'label' },
-  { id: 'MM_RAMXSEC',     label: 'Cross-Sections',                  menu: 'Cross-Sections',                  cmd: 'RAMXSEC',     help: 'Generate railway cross-sections & Prismoidal volumes', glyph: 'xsec' },
+  { id: 'MM_RAMTBL',      label: 'Tables & 21-Sheet Excel',         menu: 'Tables & 21-Sheet Excel',         cmd: 'RAMTBL',      help: 'Create CAD tables and export 21-sheet Excel workbook (+Curve, BOQ, Assemblies)', glyph: 'table' },
+  { id: 'MM_RAMLBL',      label: 'Labels',                          menu: 'Labels (RAMLBL)',                 cmd: 'RAMLBL',      help: 'Manage de-overlapped labels for Points, Alignment, Profile, Surface & Structures', glyph: 'label' },
+  { id: 'MM_RAMXSEC',     label: 'Cross-Sections',                  menu: 'Cross-Sections',                  cmd: 'RAMXSEC',     help: 'Generate railway cross-sections with SOD clearance envelope & Prismoidal volumes', glyph: 'xsec' },
   { id: 'MM_RAMSHEET',    label: 'Plan & Profile Layouts',          menu: 'Plan & Profile Layouts',          cmd: 'RAMSHEET',    help: 'Create framed A1/A3 Plan & Profile sheet layouts', glyph: 'sheet' },
   { id: 'MM_RAMXSHEET',   label: 'Cross-Section Layouts',           menu: 'Cross-Section Layouts',           cmd: 'RAMXSHEET',   help: 'Create synced A1/A3 Cross-Section sheet layouts', glyph: 'xsheet' },
   { id: 'MM_RAMMASS',     label: 'Mass-Haul Diagram',               menu: 'Mass-Haul Diagram',               cmd: 'RAMMASS',     help: 'Draw cumulative earthwork Mass-Haul diagram', glyph: 'mass' },
   { id: 'MM_RAMPLOT',     label: 'Batch Plot PDF Layouts',          menu: 'Batch Plot PDF Layouts',          cmd: 'RAMPLOT',     help: 'Export all RAM P&P and X-Section layouts to PDF', glyph: 'pdf' },
-  { id: 'MM_RAMSTR',      label: 'Structures & Turnouts',           menu: 'Structures & Turnouts',           cmd: 'RAMSTR',      help: 'Insert bridges, culverts, turnouts & stations', glyph: 'struct' },
+  { id: 'MM_RAMSTR',      label: 'Structures & Turnouts',           menu: 'Structures & Turnouts',           cmd: 'RAMSTR',      help: 'Insert bridges, culverts, parametric turnouts (1:8.5/1:12) & stations', glyph: 'struct' },
   { id: 'MM_RAMFIND',     label: 'Jump to Chainage',                menu: 'Jump to Chainage (RAMFIND)',      cmd: 'RAMFIND',     help: 'Zoom to Plan, Profile, or X-Section at chainage', glyph: 'find' },
   { id: 'MM_RAMINFO',     label: 'Live Point Inquiry',              menu: 'Live Point Inquiry (RAMINFO)',    cmd: 'RAMINFO',     help: 'Pick in Plan View for Chainage/Offset/GL/RL/Cant', glyph: 'info' },
   { id: 'MM_RAMLAY',      label: 'Layer Visibility Toggle',         menu: 'Layer Visibility Toggle (RAMLAY)',cmd: 'RAMLAY',      help: 'Quick show/hide toggle for RAM layer groups', glyph: 'layers' },
@@ -651,64 +654,86 @@ const COMMANDS = [
   { id: 'MM_RAMLBLPR',    label: 'Apply Profile Labels',            menu: 'Apply Profile Labels (RAMLBLPR)', cmd: 'RAMLBLPR',    help: 'Draw PVI, grade (1:N & %), high/low & structure labels', glyph: 'valign' },
   { id: 'MM_RAMLBLCLR',   label: 'Clear RAM Labels',                menu: 'Clear RAM Labels (RAMLBLCLR)',    cmd: 'RAMLBLCLR',   help: 'Clear point, alignment & surface label layers', glyph: 'layers' },
   { id: 'MM_RAMVALID',    label: 'Run Validation',                  menu: 'Run Validation',                  cmd: 'RAMVALID',    help: 'Run engineering geometry & clearance checks', glyph: 'valid' },
+  { id: 'MM_RAMBRCHECK',  label: 'BR Track Compliance',             menu: 'BR Track Compliance (RAMBRCHECK)', cmd: 'RAMBRCHECK', help: 'Print BRWWM/BRLWRM compliance summary (Eq. 4.2-4.4, LWR/SWR, Check Rail, 60E1 thermal force)', glyph: 'valid' },
+  { id: 'MM_RAMLWR',      label: 'LWR & SEJ Plan',                  menu: 'LWR & SEJ Plan (RAMLWR)',          cmd: 'RAMLWR',     help: 'Plot LWR Start/End, breathing lengths, SEJ/GIRJ flags & export Destressing Schedule CSV', glyph: 'halign' },
+  { id: 'MM_RAMSIGNS',    label: 'Track Signs & Boards',            menu: 'Track Signs & Boards (RAMSIGNS)',  cmd: 'RAMSIGNS',   help: 'Place KM/HM posts, gradient posts, curve boards, 10m reference posts & whistle boards', glyph: 'label' },
+  { id: 'MM_RAMVERSINE',  label: 'Versine & Field Stakes',          menu: 'Versine & Field Stakes (RAMVERSINE)', cmd: 'RAMVERSINE', help: 'Export 10m/20m Versine Table & 50m/10m Setting-Out Stakes CSV (Ch. 10.1.3)', glyph: 'table' },
+  { id: 'MM_RAMGIBR',     label: 'GIBR Form E-1606 Pack',           menu: 'GIBR Form E-1606 Pack (RAMGIBR)',  cmd: 'RAMGIBR',    help: 'Export Form E-1606 technical summary & Table 11.1 Track Geometry Register CSV', glyph: 'sheet' },
+  { id: 'MM_RAMCORR3D',   label: '3D Corridor Polylines',           menu: '3D Corridor Polylines (RAMCORR3D)', cmd: 'RAMCORR3D', help: 'Generate true 3D polylines for L/R Rails (with cant lift) & Formation Edges', glyph: 'xsec' },
+  { id: 'MM_RAMDRAIN',    label: 'Drainage & Sub-Grade Check',      menu: 'Drainage & Sub-Grade Check (RAMDRAIN)', cmd: 'RAMDRAIN', help: 'Check 1:500 side-drain longitudinal slope, culvert cover & estimate sub-ballast/blanket', glyph: 'spot' },
+  { id: 'MM_RAMNOTES',    label: 'Bilingual BR Notes Box',          menu: 'Bilingual BR Notes Box (RAMNOTES)', cmd: 'RAMNOTES',  help: 'Place standard English & Bengali railway drawing notes & typical-value disclaimer box', glyph: 'table' },
+  { id: 'MM_RAMTEST',     label: 'In-CAD Smoke Test',               menu: 'In-CAD Smoke Test (RAMTEST)',      cmd: 'RAMTEST',    help: 'Run automated in-CAD checks for state, layers, BR equations, versine & rail join types', glyph: 'valid' },
+  { id: 'MM_RAMPIMOVE',   label: 'Live Move PI',                    menu: 'Live Move PI (RAMPIMOVE)',         cmd: 'RAMPIMOVE',  help: 'Pick any PI in Plan View and drag to a new location with full alignment rebuild', glyph: 'geom' },
+  { id: 'MM_RAMCROSSOVER',label: 'Crossover Track-1/2',             menu: 'Crossover Track-1/2 (RAMCROSSOVER)', cmd: 'RAMCROSSOVER', help: 'Draw parametric S-curve crossover (1:8.5 / 1:12) between Track-1 & Track-2', glyph: 'track2' },
   { id: 'MM_RAMHELP',     label: 'Quick Help',                      menu: 'Quick Help (RAMHELP)',            cmd: 'RAMHELP',     help: 'Open workflow & command shortcut cheat-sheet', glyph: 'help' },
   { id: 'MM_RAMMENU',     label: 'Reload CAD Tools Menu',           menu: 'Reload CAD Tools Menu/Ribbon',    cmd: 'RAMMENU',     help: 'Reload CAD Tools menu bar & Ribbon tab', glyph: 'menu' },
 ];
 
-// 7 Cascading Manager Drop-Down Menus matching the 7 Ribbon Tab Panels (46 total commands)
+// 7 Cascading Drop-Down Menus matching the 7 Ribbon Tab Panels (60 total commands)
 const MENU_GROUPS = [
   {
     uid: 'CADTOOLS_SUB_FILE',
-    title: 'File Manager',
-    items: ['MM_RAM', 'MM_RAMPROJ', '---', 'MM_RAMLANDXML', 'MM_RAMXMLIN', 'MM_RAMKML', '---', 'MM_RAMDEMO', 'MM_RAMAUTO', 'MM_RAMSYNC', 'MM_RAMREFRESH', 'MM_RAMBUILD', 'MM_RAMVALID', '---', 'MM_RAMHELP', 'MM_RAMMENU'],
+    title: 'File',
+    items: ['MM_RAM', 'MM_RAMPROJ', '---', 'MM_RAMLANDXML', 'MM_RAMXMLIN', 'MM_RAMKML', '---', 'MM_RAMDEMO', 'MM_RAMAUTO', 'MM_RAMSYNC', 'MM_RAMREFRESH', 'MM_RAMBUILD', 'MM_RAMVALID', 'MM_RAMBRCHECK', 'MM_RAMTEST', '---', 'MM_RAMHELP', 'MM_RAMMENU'],
   },
   {
     uid: 'CADTOOLS_SUB_POINT',
-    title: 'Point Manager',
+    title: 'Points',
     items: ['MM_RAMPTS', 'MM_RAMIMP', 'MM_RAMEDITPT', 'MM_RAMGRP'],
   },
   {
     uid: 'CADTOOLS_SUB_SURF',
-    title: 'Surface Manager',
-    items: ['MM_RAMSRF', 'MM_RAMSPOT'],
+    title: 'Surface',
+    items: ['MM_RAMSRF', 'MM_RAMSRFMGR', 'MM_RAMSPOT', 'MM_RAMDRAIN'],
   },
   {
     uid: 'CADTOOLS_SUB_ALIGN',
-    title: 'Alignment Manager',
-    items: ['MM_RAMHA', 'MM_RAMCURVETBL', 'MM_RAMGEO', 'MM_RAMTRACK2', 'MM_RAMSTAEQ', '---', 'MM_RAMCANT', 'MM_RAMCANTDIAG', 'MM_RAMSTR', '---', 'MM_RAMUPDALIGN'],
+    title: 'Alignment',
+    items: ['MM_RAMHA', 'MM_RAMALNMGR', 'MM_RAMCURVETBL', 'MM_RAMGEO', 'MM_RAMPIMOVE', 'MM_RAMTRACK2', 'MM_RAMCROSSOVER', 'MM_RAMSTAEQ', '---', 'MM_RAMCANT', 'MM_RAMCANTDIAG', 'MM_RAMSTR', 'MM_RAMLWR', 'MM_RAMSIGNS', '---', 'MM_RAMUPDALIGN'],
   },
   {
     uid: 'CADTOOLS_SUB_PROF',
-    title: 'Profile Manager',
-    items: ['MM_RAMPROF', 'MM_RAMVA', 'MM_RAMBAND', 'MM_RAMMASS', '---', 'MM_RAMUPDPROF'],
+    title: 'Profile',
+    items: ['MM_RAMPROF', 'MM_RAMVA', 'MM_RAMPVIMOVE', 'MM_RAMBAND', 'MM_RAMMASS', 'MM_RAMCORR3D', 'MM_RAMVERSINE', '---', 'MM_RAMUPDPROF'],
   },
   {
     uid: 'CADTOOLS_SUB_SEC',
-    title: 'Section Manager',
-    items: ['MM_RAMXSEC', 'MM_RAMSHEET', 'MM_RAMXSHEET', 'MM_RAMPLOT'],
+    title: 'Sections',
+    items: ['MM_RAMXSEC', 'MM_RAMSHEET', 'MM_RAMXSHEET', 'MM_RAMGIBR', 'MM_RAMNOTES', 'MM_RAMPLOT'],
   },
   {
     uid: 'CADTOOLS_SUB_LABEL',
-    title: 'Label Manager',
+    title: 'Labels',
     items: ['MM_RAMLBL', '---', 'MM_RAMLBLPT', 'MM_RAMLBLAL', 'MM_RAMLBLPR', 'MM_RAMLBLCLR', '---', 'MM_RAMTBL', '---', 'MM_RAMFIND', 'MM_RAMINFO', 'MM_RAMLAY'],
   },
 ];
 
-// 7 Manager-grouped, perfectly balanced 3-row Ribbon Panels (all 36 commands, 0 empty slots)
+// 9 grouped, compact 3-row Ribbon Panels (max 2 columns each, full non-abbreviated names, 0 empty slots)
+// Total: 7 + 6 + 4 + 4 + 7 + 7 + 7 + 6 + 5 = 53 unique Ribbon commands
 const RIBBON_PANELS = [
   {
     id: 'RBN_PNL_FILE',
-    title: 'File Manager',
+    title: 'File',
     large: ['MM_RAM'],
     rows: [
-      ['MM_RAMPROJ',  'MM_RAMLANDXML', 'MM_RAMDEMO'],
-      ['MM_RAMBUILD', 'MM_RAMXMLIN',   'MM_RAMHELP'],
-      ['MM_RAMVALID', 'MM_RAMKML',     'MM_RAMMENU'],
+      ['MM_RAMPROJ', 'MM_RAMAUTO'],
+      ['MM_RAMDEMO', 'MM_RAMSYNC'],
+      ['MM_RAMHELP', 'MM_RAMBUILD'],
+    ],
+  },
+  {
+    id: 'RBN_PNL_EXCH',
+    title: 'Data & QA',
+    large: [],
+    rows: [
+      ['MM_RAMLANDXML', 'MM_RAMVALID'],
+      ['MM_RAMXMLIN',   'MM_RAMTEST'],
+      ['MM_RAMKML',     'MM_RAMMENU'],
     ],
   },
   {
     id: 'RBN_PNL_POINT',
-    title: 'Point Manager',
+    title: 'Points',
     large: ['MM_RAMPTS'],
     rows: [
       ['MM_RAMIMP'],
@@ -718,43 +743,57 @@ const RIBBON_PANELS = [
   },
   {
     id: 'RBN_PNL_SURF',
-    title: 'Surface Manager',
-    large: ['MM_RAMSRF', 'MM_RAMSPOT'],
-    rows: [],
+    title: 'Surface',
+    large: ['MM_RAMSRF'],
+    rows: [
+      ['MM_RAMSRFMGR'],
+      ['MM_RAMSPOT'],
+      ['MM_RAMDRAIN'],
+    ],
   },
   {
     id: 'RBN_PNL_ALIGN',
-    title: 'Alignment Manager',
+    title: 'Alignment',
     large: ['MM_RAMHA'],
     rows: [
-      ['MM_RAMGEO',    'MM_RAMCANT'],
-      ['MM_RAMTRACK2', 'MM_RAMCANTDIAG'],
-      ['MM_RAMSTAEQ',  'MM_RAMSTR'],
+      ['MM_RAMALNMGR', 'MM_RAMCURVETBL'],
+      ['MM_RAMGEO',    'MM_RAMTRACK2'],
+      ['MM_RAMPIMOVE', 'MM_RAMSTAEQ'],
+    ],
+  },
+  {
+    id: 'RBN_PNL_TRACK',
+    title: 'Track & BR',
+    large: ['MM_RAMSTR'],
+    rows: [
+      ['MM_RAMCANT',      'MM_RAMLWR'],
+      ['MM_RAMCANTDIAG',  'MM_RAMSIGNS'],
+      ['MM_RAMCROSSOVER', 'MM_RAMBRCHECK'],
     ],
   },
   {
     id: 'RBN_PNL_PROF',
-    title: 'Profile Manager',
+    title: 'Profile',
     large: ['MM_RAMPROF'],
     rows: [
-      ['MM_RAMVA'],
-      ['MM_RAMBAND'],
-      ['MM_RAMMASS'],
+      ['MM_RAMVA',      'MM_RAMMASS'],
+      ['MM_RAMPVIMOVE', 'MM_RAMCORR3D'],
+      ['MM_RAMBAND',    'MM_RAMVERSINE'],
     ],
   },
   {
     id: 'RBN_PNL_SEC',
-    title: 'Section Manager',
-    large: ['MM_RAMXSEC'],
+    title: 'Sections',
+    large: [],
     rows: [
-      ['MM_RAMSHEET'],
-      ['MM_RAMXSHEET'],
-      ['MM_RAMPLOT'],
+      ['MM_RAMXSEC',   'MM_RAMGIBR'],
+      ['MM_RAMSHEET',  'MM_RAMNOTES'],
+      ['MM_RAMXSHEET', 'MM_RAMPLOT'],
     ],
   },
   {
     id: 'RBN_PNL_LABEL',
-    title: 'Label Manager',
+    title: 'Labels',
     large: ['MM_RAMLBL', 'MM_RAMTBL'],
     rows: [
       ['MM_RAMFIND'],
@@ -878,28 +917,30 @@ const panelRefsXml = RIBBON_PANELS.map((p, idx) =>
 const panelSourcesXml = RIBBON_PANELS.map((p) => {
   const bigButtons = p.large.map((bigId, bIdx) => {
     const big = cmdMap.get(bigId);
-    return `          <RibbonCommandButton UID="${p.id}_BIG_${bIdx}" Id="${p.id}_BIG_${bIdx}" Text="${esc(big.label)}" ButtonStyle="LargeWithText" MenuMacroID="${big.id}" />`;
+    return `          <RibbonCommandButton UID="${p.id}_BIG_${bIdx}" Id="${p.id}_BIG_${bIdx}" Text="${esc(big.label)}" ButtonStyle="LargeWithText" Orientation="Vertical" ShowText="true" ShowImage="true" MenuMacroID="${big.id}" />`;
   }).join('\n');
 
-  const rowBlocks = p.rows.map((row, rIdx) => {
-    const btns = row.map((cmdId, bIdx) => {
+  // Emit one RibbonRowPanel per vertical column (3 stacked RibbonRows of 1 button each)
+  // so AutoCAD aligns every column sharply instead of ragged horizontal packing.
+  const colCount = p.rows.length > 0 ? p.rows[0].length : 0;
+  const colPanels = [];
+  for (let cIdx = 0; cIdx < colCount; cIdx++) {
+    const rowBlocks = p.rows.map((row, rIdx) => {
+      const cmdId = row[cIdx];
       const c = cmdMap.get(cmdId);
-      return `              <RibbonCommandButton UID="${p.id}_R${rIdx}_B${bIdx}" Id="${p.id}_R${rIdx}_B${bIdx}" Text="${esc(c.label)}" ButtonStyle="SmallWithText" MenuMacroID="${c.id}" />`;
-    }).join('\n');
-    return `            <RibbonRow UID="${p.id}_ROW_${rIdx}">
-${btns}
+      return `            <RibbonRow UID="${p.id}_C${cIdx}_R${rIdx}">
+              <RibbonCommandButton UID="${p.id}_C${cIdx}_B${rIdx}" Id="${p.id}_C${cIdx}_B${rIdx}" Text="${esc(c.label)}" ButtonStyle="SmallWithText" ShowText="true" ShowImage="true" MenuMacroID="${c.id}" />
             </RibbonRow>`;
-  }).join('\n');
+    }).join('\n');
+    colPanels.push(`          <RibbonRowPanel UID="${p.id}_COL_${cIdx}" ResizeStyle="Default" ResizePriority="100">\n${rowBlocks}\n          </RibbonRowPanel>`);
+  }
 
-  const subPanelXml = p.rows.length > 0
-    ? `\n          <RibbonRowPanel UID="${p.id}_SUB" ResizeStyle="Default" ResizePriority="100">\n${rowBlocks}\n          </RibbonRowPanel>`
-    : '';
-
+  const sepJoin = bigButtons && colPanels.length > 0 ? '\n' : '';
   return `      <RibbonPanelSource UID="${p.id}" Text="${esc(p.title)}" HiddenInEditor="false">
         <ModifiedRev MajorVersion="24" MinorVersion="0" UserVersion="1" />
         <Name xlate="true">${esc(p.title)}</Name>
         <RibbonRow UID="${p.id}_MAIN">
-${bigButtons}${subPanelXml}
+${bigButtons}${sepJoin}${colPanels.join('\n')}
         </RibbonRow>
       </RibbonPanelSource>`;
 }).join('\n');

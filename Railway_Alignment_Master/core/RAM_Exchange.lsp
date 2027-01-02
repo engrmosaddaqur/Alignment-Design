@@ -79,7 +79,7 @@
       (write-line "<LandXML xmlns=\"http://www.landxml.org/schema/LandXML-1.2\" version=\"1.2\" language=\"English\">" fp)
       (write-line "  <Units><Metric areaUnit=\"squareMeter\" linearUnit=\"meter\" volumeUnit=\"cubicMeter\" temperatureUnit=\"celsius\" pressureUnit=\"milliBars\"/></Units>" fp)
       (write-line (strcat "  <Project name=\"" projName "\"/>") fp)
-      (write-line "  <Application name=\"Railway Alignment Master\" version=\"1.0\" manufacturer=\"Mosaddaq\"/>" fp)
+      (write-line "  <Application name=\"Alignment Master\" version=\"1.0\" manufacturer=\"Mosaddaq\"/>" fp)
 
       ;; Surface (TIN) with deduplicated <Pnts>
       (if (> (length tris) 0)
@@ -378,24 +378,72 @@
   (list lat lon)
 )
 
-;; Convert Easting/Northing (UTM meters -> true WGS84, or local offset -> approx)
-(defun ram:en-to-latlon (e n originE originN originLat originLon / zStr dE dN cosLat lat lon )
+;; Inverse Bangladesh Transverse Mercator (BTM - Everest 1830) -> WGS84 Lat/Lon
+;; Standard BTM parameters: a=6377276.345, 1/f=300.8017, lon0=90.0E, k0=0.9996, FE=500000, FN=-2000000
+(defun ram:btm-to-latlon (e n / a f e2 k0 e1 x y m mu phi1 sinP cosP tanP n1 t1 c1 r1 d lat lon )
+  (setq a  6377276.345
+        f  (/ 1.0 300.8017)
+        e2 (- (* 2.0 f) (* f f))
+        k0 0.9996
+        e1 (/ (- 1.0 (sqrt (- 1.0 e2))) (+ 1.0 (sqrt (- 1.0 e2))))
+        x  (- e 500000.0)
+        y  (+ n 2000000.0)
+        m  (/ y k0)
+        mu (/ m (* a (- 1.0 (/ e2 4.0) (/ (* 3.0 e2 e2) 64.0) (/ (* 5.0 e2 e2 e2) 256.0))))
+        phi1 (+ mu
+                (* (- (* 3.0 (/ e1 2.0)) (* 27.0 (/ (* e1 e1 e1) 32.0))) (sin (* 2.0 mu)))
+                (* (- (* 21.0 (/ (* e1 e1) 16.0)) (* 55.0 (/ (* e1 e1 e1 e1) 32.0))) (sin (* 4.0 mu)))
+                (* (* 151.0 (/ (* e1 e1 e1) 96.0)) (sin (* 6.0 mu)))
+                (* (* 1097.0 (/ (* e1 e1 e1 e1) 512.0)) (sin (* 8.0 mu))))
+        sinP (sin phi1) cosP (cos phi1) tanP (if (> (abs cosP) 1e-9) (/ sinP cosP) 0.0)
+        n1 (/ a (sqrt (- 1.0 (* e2 sinP sinP))))
+        t1 (* tanP tanP)
+        c1 (* (/ e2 (- 1.0 e2)) cosP cosP)
+        r1 (/ (* a (- 1.0 e2)) (expt (- 1.0 (* e2 sinP sinP)) 1.5))
+        d  (/ x (* n1 k0))
+        lat (* (/ 180.0 pi)
+               (- phi1
+                  (* (/ (* n1 tanP) r1)
+                     (+ (/ (* d d) 2.0)
+                        (- (* (+ 5.0 (* 3.0 t1) (* 10.0 c1) (* -4.0 c1 c1) (* -9.0 (/ e2 (- 1.0 e2))))
+                              (/ (expt d 4) 24.0)))
+                        (* (+ 61.0 (* 90.0 t1) (* 298.0 c1) (* 45.0 t1 t1) (* -252.0 (/ e2 (- 1.0 e2))) (* -3.0 c1 c1))
+                           (/ (expt d 6) 720.0))))))
+        lon (+ 90.0
+               (* (/ 180.0 pi)
+                  (/ (+ d
+                        (- (* (+ 1.0 (* 2.0 t1) c1) (/ (expt d 3) 6.0)))
+                        (* (+ 5.0 (* -2.0 c1) (* 28.0 t1) (* -3.0 c1 c1) (* 8.0 (/ e2 (- 1.0 e2))) (* 24.0 t1 t1))
+                           (/ (expt d 5) 120.0)))
+                     (max 1e-9 cosP))))
+  )
+  (list lat lon)
+)
+
+;; Convert Easting/Northing (BTM or UTM meters -> Lat/Lon, else local offset -> approx)
+(defun ram:en-to-latlon (e n originE originN originLat originLon / zStr zUp dE dN cosLat lat lon )
   (setq zStr (ram:safe-str (ram:get 'project 'utmZone)))
-  (if (and (>= e 100000.0) (<= e 900000.0) (>= n 10000.0) (> (strlen zStr) 0))
-    (ram:utm-to-latlon e n zStr)
-    (progn
-      (setq dE (- e originE))
-      (setq dN (- n originN))
-      (setq cosLat (max 0.1 (cos (ram:deg->rad originLat))))
-      (setq lat (+ originLat (/ dN 111320.0)))
-      (setq lon (+ originLon (/ dE (* 111320.0 cosLat))))
-      (list lat lon)
+  (setq zUp  (strcase zStr))
+  (cond
+    ((and (= zUp "BTM") (>= e 100000.0) (<= e 950000.0) (>= n 10000.0))
+     (ram:btm-to-latlon e n)
+    )
+    ((and (>= e 100000.0) (<= e 900000.0) (>= n 10000.0) (> (strlen zStr) 0))
+     (ram:utm-to-latlon e n zStr)
+    )
+    (T
+     (setq dE (- e originE))
+     (setq dN (- n originN))
+     (setq cosLat (max 0.1 (cos (ram:deg->rad originLat))))
+     (setq lat (+ originLat (/ dN 111320.0)))
+     (setq lon (+ originLon (/ dE (* 111320.0 cosLat))))
+     (list lat lon)
     )
   )
 )
 
 ;; Export KML centerline + structure placemarks for Google Earth inspection
-(defun ram:export-kml (filePath / fp projName oLat oLon oE oN pis p0 stations st ll structs sPt )
+(defun ram:export-kml (filePath / fp projName oLat oLon oE oN zStr kmlDesc pis p0 stations st ll structs sPt )
   (setq fp (open filePath "w"))
   (if (not fp)
     (progn (princ (strcat "\n[RAM ERROR] Could not write KML: " filePath)) nil)
@@ -403,6 +451,14 @@
       (setq projName (ram:xml-esc (ram:get 'project 'name)))
       (setq oLat (if (ram:get 'project 'originLat) (ram:get 'project 'originLat) 23.8103))
       (setq oLon (if (ram:get 'project 'originLon) (ram:get 'project 'originLon) 90.4125))
+      (setq zStr (strcase (ram:safe-str (ram:get 'project 'utmZone))))
+      (setq kmlDesc
+        (cond
+          ((= zStr "BTM") "BTM (Everest 1830, lon0=90E, k0=0.9996) inverse projection to WGS84.")
+          ((> (strlen zStr) 0) (strcat "WGS84 UTM Zone " zStr " inverse projection."))
+          (T "Local Easting/Northing offset relative to Project Origin Lat/Lon (approx).")
+        )
+      )
       (setq pis (ram:get 'halign 'pis))
       (setq p0 (if (> (length pis) 0) (car pis) '(0.0 0.0 0.0)))
       (setq oE (if (>= (length p0) 2) (nth 1 p0) 0.0))
@@ -413,8 +469,8 @@
       (write-line "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" fp)
       (write-line "<kml xmlns=\"http://www.opengis.net/kml/2.2\">" fp)
       (write-line "  <Document>" fp)
-      (write-line (strcat "    <name>" projName " - RAM v1.0</name>") fp)
-      (write-line "    <description>Approximate centerline export from local E/N relative to Project Origin Lat/Lon.</description>" fp)
+      (write-line (strcat "    <name>" projName " - Alignment Master v1.0</name>") fp)
+      (write-line (strcat "    <description>" (ram:xml-esc kmlDesc) "</description>") fp)
       (write-line "    <Style id=\"clStyle\"><LineStyle><color>ff0000ff</color><width>3</width></LineStyle></Style>" fp)
 
       (if (> (length stations) 0)
@@ -450,7 +506,7 @@
       (write-line "  </Document>" fp)
       (write-line "</kml>" fp)
       (close fp)
-      (princ (strcat "\n[RAM] Exported approximate KML: " filePath))
+      (princ (strcat "\n[RAM] Exported KML (" kmlDesc "): " filePath))
       T
     )
   )
@@ -469,7 +525,7 @@
 )
 
 (defun c:RAMKML ( / outPath )
-  (setq outPath (getfiled "Export Google Earth KML (approx)" (ram:get 'project 'folder) "kml" 1))
+  (setq outPath (getfiled "Export Google Earth KML (BTM / WGS84 UTM)" (ram:get 'project 'folder) "kml" 1))
   (if outPath (ram:export-kml outPath))
   (princ)
 )

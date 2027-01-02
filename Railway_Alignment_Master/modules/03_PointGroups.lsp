@@ -1,5 +1,5 @@
 ;;; ===========================================================================
-;;; 03_PointGroups.lsp - Module 03: Point Group Manager
+;;; 03_PointGroups.lsp - Module 03: Point Groups
 ;;; Filter survey points by Description wildcards (GL*, TOP*, TOE*, CL*, BR*)
 ;;; ===========================================================================
 

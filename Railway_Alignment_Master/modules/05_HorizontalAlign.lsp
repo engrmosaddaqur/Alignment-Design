@@ -7,7 +7,7 @@
 ;;; ===========================================================================
 
 (defun ram:ha-recalc-all ( / pis n startSta curSta elems keys warns i
-                             pPrev pCur pNext uIn uOut cross deltaRad dir R LsIn LsOut
+                             pPrev pCur pNext uIn uOut cross deltaRad dir R LsIn LsOut tType useClothoid
                              cp T1 T2 distPrev tanLen tsPt stPt scPt csPt cPt prevAnchor prevT )
   (setq pis (ram:get 'halign 'pis))
   (setq n (length pis))
@@ -32,13 +32,17 @@
         (setq R     (float (nth 3 (nth i pis))))
         (setq LsIn  (float (nth 4 (nth i pis))))
         (setq LsOut (float (if (>= (length (nth i pis)) 6) (nth 5 (nth i pis)) LsIn)))
+        (setq tType (if (and (>= (length (nth i pis)) 7) (nth 6 (nth i pis))) (nth 6 (nth i pis)) "Clothoid"))
+        (setq useClothoid (wcmatch (strcase (ram:safe-str tType)) "*CLOTHOID*"))
 
         (setq uIn  (ram:unit-vec pPrev pCur))
         (setq uOut (ram:unit-vec pCur pNext))
         (setq cross (- (* (car uIn) (cadr uOut)) (* (cadr uIn) (car uOut))))
         (setq dir (if (>= cross 0.0) 1 -1))
         (setq deltaRad (abs (ram:norm-angle (- (ram:angle2d pCur pNext) (ram:angle2d pPrev pCur)))))
-        (setq cp (ram:cubic-parabola-asym R LsIn LsOut deltaRad))
+        (setq cp (if useClothoid
+                   (ram:clothoid-asym R LsIn LsOut deltaRad)
+                   (ram:cubic-parabola-asym R LsIn LsOut deltaRad)))
         (setq T1 (cdr (assoc 'T1 cp)))
         (setq T2 (cdr (assoc 'T2 cp)))
 
@@ -89,7 +93,7 @@
                   (cons 'length LsIn)
                   (cons 'radius R)
                   (cons 'dir (if (> dir 0) "Left" "Right"))
-                  (cons 'trans "Cubic-In")
+                  (cons 'trans (if useClothoid "Clothoid-In" "Cubic-In"))
                   (cons 'p1 tsPt)
                   (cons 'uTan uIn)
                   (cons 'dirSign dir)
@@ -151,7 +155,7 @@
                   (cons 'length LsOut)
                   (cons 'radius R)
                   (cons 'dir (if (> dir 0) "Left" "Right"))
-                  (cons 'trans "Cubic-Out")
+                  (cons 'trans (if useClothoid "Clothoid-Out" "Cubic-Out"))
                   (cons 'p1 stPt)
                   (cons 'uTan (list (- (car uOut)) (- (cadr uOut))))
                   (cons 'dirSign (- dir))
@@ -208,10 +212,15 @@
        (ram:ghost-polyline (list (cdr (assoc 'p1 el)) (cdr (assoc 'p2 el))) 2)
       )
       ((= (cdr (assoc 'type el)) "Transition")
-       (setq pts (ram:sample-cubic-parabola
-                   (cdr (assoc 'p1 el)) (cdr (assoc 'uTan el))
-                   (cdr (assoc 'radius el)) (cdr (assoc 'length el))
-                   (cdr (assoc 'dirSign el)) 16))
+       (setq pts (if (wcmatch (strcase (ram:safe-str (cdr (assoc 'trans el)))) "*CLOTHOID*")
+                   (ram:sample-clothoid
+                     (cdr (assoc 'p1 el)) (cdr (assoc 'uTan el))
+                     (cdr (assoc 'radius el)) (cdr (assoc 'length el))
+                     (cdr (assoc 'dirSign el)) 16)
+                   (ram:sample-cubic-parabola
+                     (cdr (assoc 'p1 el)) (cdr (assoc 'uTan el))
+                     (cdr (assoc 'radius el)) (cdr (assoc 'length el))
+                     (cdr (assoc 'dirSign el)) 16)))
        (ram:ghost-polyline pts 3)
       )
       ((= (cdr (assoc 'type el)) "Circular")
@@ -287,10 +296,15 @@
        (ram:draw-line (cdr (assoc 'p1 el)) (cdr (assoc 'p2 el)) "RAM-HAL-TANG")
       )
       ((= (cdr (assoc 'type el)) "Transition")
-       (setq pts (ram:sample-cubic-parabola
-                   (cdr (assoc 'p1 el)) (cdr (assoc 'uTan el))
-                   (cdr (assoc 'radius el)) (cdr (assoc 'length el))
-                   (cdr (assoc 'dirSign el)) 20))
+       (setq pts (if (wcmatch (strcase (ram:safe-str (cdr (assoc 'trans el)))) "*CLOTHOID*")
+                   (ram:sample-clothoid
+                     (cdr (assoc 'p1 el)) (cdr (assoc 'uTan el))
+                     (cdr (assoc 'radius el)) (cdr (assoc 'length el))
+                     (cdr (assoc 'dirSign el)) 24)
+                   (ram:sample-cubic-parabola
+                     (cdr (assoc 'p1 el)) (cdr (assoc 'uTan el))
+                     (cdr (assoc 'radius el)) (cdr (assoc 'length el))
+                     (cdr (assoc 'dirSign el)) 20)))
        (ram:draw-lwpoly pts "RAM-HAL-TRANS" nil)
       )
       ((= (cdr (assoc 'type el)) "Circular")
@@ -352,7 +366,7 @@
       (set_tile "pop_method" "0")
 
       (start_list "pop_trans")
-      (mapcar 'add_list '("Cubic Parabola (Asymmetric Allowed)" "None (Circular Only)"))
+      (mapcar 'add_list '("Clothoid (Euler Spiral)" "Cubic Parabola (Asymmetric)" "None (Circular Only)"))
       (end_list)
       (set_tile "pop_trans" "0")
 
@@ -386,7 +400,8 @@
              (princ (strcat "  [Leg " (itoa (1- idx)) " length = "
                             (rtos (ram:dist2d (list (nth 1 (car ptList)) (nth 2 (car ptList))) pt) 2 2) " m]"))
            )
-           (setq ptList (cons (list (strcat "PI-" (itoa idx)) (car pt) (cadr pt) R LsIn LsOut "Cubic Parabola") ptList))
+           (setq ptList (cons (list (strcat "PI-" (itoa idx)) (car pt) (cadr pt) R LsIn LsOut
+                                    (if (and (boundp '*RAM:LAST-TRANS*) *RAM:LAST-TRANS*) *RAM:LAST-TRANS* "Clothoid")) ptList))
            (setq idx (1+ idx))
          )
          (if (>= (length ptList) 2)
@@ -407,7 +422,8 @@
              (foreach item (entget ent)
                (if (= (car item) 10)
                  (progn
-                   (setq ptList (cons (list (strcat "PI-" (itoa idx)) (cadr item) (caddr item) R LsIn LsOut "Cubic Parabola") ptList))
+                   (setq ptList (cons (list (strcat "PI-" (itoa idx)) (cadr item) (caddr item) R LsIn LsOut
+                                            (if (and (boundp '*RAM:LAST-TRANS*) *RAM:LAST-TRANS*) *RAM:LAST-TRANS* "Clothoid")) ptList))
                    (setq idx (1+ idx))
                  )
                )
@@ -551,13 +567,15 @@
 
 (defun c:RAMCURVETBL () (ram:with-undo 'ram:ha-draw-curve-table) (princ))
 
-(defun ram:ha-save-header ( / )
+(defun ram:ha-save-header ( / tIdx )
   (ram:set 'halign 'name (get_tile "ed_ha_name"))
   (ram:set 'halign 'startChainage (ram:parse-chainage (get_tile "ed_start_ch")))
   (ram:set 'halign 'designSpeed (ram:to-real (get_tile "ed_speed") 120.0))
+  (setq tIdx (atoi (get_tile "pop_trans")))
   (setq *RAM:LAST-R*     (get_tile "ed_radius"))
-  (setq *RAM:LAST-LSIN*  (if (= (get_tile "pop_trans") "1") "0" (get_tile "ed_ls_in")))
-  (setq *RAM:LAST-LSOUT* (if (= (get_tile "pop_trans") "1") "0" (get_tile "ed_ls_out")))
+  (setq *RAM:LAST-TRANS* (cond ((= tIdx 0) "Clothoid") ((= tIdx 1) "Cubic Parabola") (T "None")))
+  (setq *RAM:LAST-LSIN*  (if (= tIdx 2) "0" (get_tile "ed_ls_in")))
+  (setq *RAM:LAST-LSOUT* (if (= tIdx 2) "0" (get_tile "ed_ls_out")))
 )
 
 ;; Generate parallel second-line centerline offset (double-track spacing)
@@ -634,4 +652,55 @@
   )
 )
 
+;; Interactive live PI pick-and-move in Plan View (preserves R, LsIn, LsOut, transType)
+(defun ram:ha-pick-move-pi ( / pis pPick bestIdx bestD i p d pNew oldPi newPi updated )
+  (setq pis (ram:get 'halign 'pis))
+  (if (< (length pis) 2)
+    (princ "\n[RAM] Need at least 2 PIs in active alignment. Run RAMHA or RAMDEMO first.")
+    (progn
+      (setq pPick (getpoint "\nClick near any PI / endpoint in Plan View to move: "))
+      (if pPick
+        (progn
+          (setq bestIdx 0 bestD 1e18 i 0)
+          (foreach p pis
+            (setq d (ram:dist2d (list (car pPick) (cadr pPick)) (list (nth 1 p) (nth 2 p))))
+            (if (< d bestD)
+              (setq bestD d bestIdx i)
+            )
+            (setq i (1+ i))
+          )
+          (setq oldPi (nth bestIdx pis))
+          (setq pNew (getpoint (list (nth 1 oldPi) (nth 2 oldPi) 0.0)
+                               (strcat "\nClick new location for " (nth 0 oldPi) ": ")))
+          (if pNew
+            (progn
+              (setq newPi (append (list (nth 0 oldPi) (car pNew) (cadr pNew))
+                                  (cdddr oldPi)))
+              (setq updated '() i 0)
+              (foreach p pis
+                (setq updated (cons (if (= i bestIdx) newPi p) updated))
+                (setq i (1+ i))
+              )
+              (ram:set 'halign 'pis (reverse updated))
+              (ram:mark-dirty 'halign)
+              (if (fboundp 'ram:rebuild-alignment)
+                (ram:rebuild-alignment)
+                (progn
+                  (ram:ha-recalc-all)
+                  (ram:ha-draw-alignment)
+                )
+              )
+              (princ (strcat "\n[RAM] Moved " (nth 0 oldPi) " to E=" (rtos (car pNew) 2 3)
+                             " N=" (rtos (cadr pNew) 2 3) " and rebuilt alignment."))
+            )
+          )
+        )
+      )
+    )
+  )
+)
+
+(defun c:RAMPIMOVE () (ram:with-undo 'ram:ha-pick-move-pi) (princ))
+
 (princ)
+

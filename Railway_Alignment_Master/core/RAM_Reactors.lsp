@@ -127,6 +127,23 @@
   (princ)
 )
 
+(defun ram:sync-anchor-moves (handles / h ent ed lay )
+  (foreach h handles
+    (setq ent (if (and h (= (type h) 'STR) (> (strlen h) 0)) (handent h) nil))
+    (if (and ent (setq ed (entget ent)))
+      (progn
+        (setq lay (cdr (assoc 8 ed)))
+        (cond
+          ((= lay "RAM-HAL-CURVETBL") (if (fboundp 'ram:ha-redraw-curve-table-auto) (ram:mark-dirty 'halign)))
+          ((= lay "RAM-CANT-DIAG")    (if (fboundp 'ram:cant-redraw-diagram-auto) (ram:mark-dirty 'cant)))
+          ((= lay "RAM-XSEC-BOQ")     (if (fboundp 'ram:xsec-redraw-boq-auto) (ram:mark-dirty 'xsec)))
+          ((= lay "RAM-MASS-HAUL")    (if (fboundp 'ram:draw-mass-haul-auto) (ram:mark-dirty 'xsec)))
+        )
+      )
+    )
+  )
+)
+
 (defun ram:reactor-on-command-ended (reactor params / cmdName pending )
   (setq cmdName (if (and params (car params)) (strcase (car params)) ""))
   (if (and *RAM:PENDING-MOD-HANDLES*
@@ -135,6 +152,9 @@
     (progn
       (setq pending *RAM:PENDING-MOD-HANDLES*)
       (setq *RAM:PENDING-MOD-HANDLES* '())
+      (if (wcmatch cmdName "*MOVE*")
+        (vl-catch-all-apply 'ram:sync-anchor-moves (list pending))
+      )
       (vl-catch-all-apply 'ram:sync-tracked-geometry (list pending))
     )
   )

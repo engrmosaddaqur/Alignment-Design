@@ -1,7 +1,7 @@
 ;;; ===========================================================================
-;;; RAM_Export.lsp - CSV & Native 18-Sheet Excel SpreadsheetML Exporter (v1.0)
+;;; RAM_Export.lsp - CSV & Native 21-Sheet Excel SpreadsheetML Exporter (v1.0)
 ;;; Sheets 01-16: Core Alignment, Survey, Cant, Profile, Cut/Fill, XSec, Volumes
-;;; Sheets 17-18: Structures & Turnouts Register + Cumulative Mass-Haul Schedule
+;;; Sheets 17-21: Structures, Mass-Haul, Curve Data Table, Materials BOQ, Assemblies
 ;;; Includes Left/Right formation & ROW pegging offsets inside 07_Setting_Out.
 ;;; ===========================================================================
 
@@ -51,7 +51,9 @@
   (write-line " </Worksheet>" fp)
 )
 
-(defun ram:export-excel-18sheets (outPath / fp pts grps elems cantRecs samples vcurves validRows xsecs vols structs halfF rowOff bgOff mgOff )
+(defun ram:export-excel-18sheets (outPath / fp pts grps elems cantRecs samples vcurves validRows xsecs vols structs
+                                            halfF rowOff bgOff mgOff circs keys cNum cRows kMatch kRow kCode
+                                            piId R degC ls1 lc ls2 mats asms )
   (setq fp (open outPath "w"))
   (if (not fp)
     (progn (alert (strcat "Cannot write Excel file:\n" outPath)) nil)
@@ -266,14 +268,116 @@
         ) vols)
       )
 
+      ;; 19 Curve Data Table (LH/RH, R, Degree 1750/R, Ls1/Lc/Ls2, BR Rail System, Eq.4.4 Ls_min, Special Req, TS/SC/CS/ST coords)
+      (setq circs (vl-remove-if-not '(lambda (e) (= (cdr (assoc 'type e)) "Circular")) elems))
+      (setq keys  (ram:get 'halign 'keyStations))
+      (setq cNum 1 cRows '())
+      (foreach e circs
+        (setq R    (if (cdr (assoc 'radius e)) (float (cdr (assoc 'radius e))) 0.0))
+        (setq degC (ram:calc-degree-of-curve R))
+        (setq ls1  (if (cdr (assoc 'lsIn e)) (float (cdr (assoc 'lsIn e))) 0.0))
+        (setq lc   (if (cdr (assoc 'length e)) (float (cdr (assoc 'length e))) 0.0))
+        (setq ls2  (if (cdr (assoc 'lsOut e)) (float (cdr (assoc 'lsOut e))) 0.0))
+        (setq piId (strcat "PI-" (itoa (1+ cNum))))
+        (setq kRow (list (strcat "C-" (itoa cNum))
+                         (if (= (cdr (assoc 'dir e)) "Left") "LH" "RH")
+                         R degC ls1 lc ls2 (+ ls1 lc ls2)
+                         (ram:br-rail-join-type R)
+                         (ram:br-recommended-ls
+                           (if (= (strcase (ram:safe-str (ram:get 'project 'gaugeMode))) "MG")
+                             (ram:get 'cant 'mgActualCant) (ram:get 'cant 'bgActualCant))
+                           (if (= (strcase (ram:safe-str (ram:get 'project 'gaugeMode))) "MG") 50.0 75.0)
+                           (ram:get 'halign 'designSpeed))
+                         (cond
+                           ((< R (ram:br-std 'checkRailR 218.0)) "Check Rail + Wide-Gauge")
+                           ((< R (ram:br-std 'wideGaugeR 438.0)) "Wide-Gauge + 6/8/10mm Liners")
+                           (T "Standard")
+                         )))
+        (foreach kCode '("TS" "SC" "CS" "ST")
+          (setq kMatch nil)
+          (foreach k keys
+            (if (and (not kMatch) (= (cdr (assoc 'code k)) kCode)
+                     (or (= (cdr (assoc 'piId k)) piId) (= (length circs) 1)))
+              (setq kMatch k)
+            )
+          )
+          (if kMatch
+            (setq kRow (append kRow (list (ram:fmt-chainage-eq (cdr (assoc 'sta kMatch)) 3)
+                                          (cdr (assoc 'E kMatch))
+                                          (cdr (assoc 'N kMatch)))))
+            (setq kRow (append kRow '("" 0.0 0.0)))
+          )
+        )
+        (setq cRows (cons kRow cRows))
+        (setq cNum (1+ cNum))
+      )
+      (ram:xml-write-sheet fp "19_Curve_Data_Table"
+        '("Curve" "Dir" "Radius (m)" "Degree (30.5m)" "Ls1 (m)" "Lc (m)" "Ls2 (m)" "Total (m)"
+          "Rail System" "Eq4.4 Ls_min (m)" "Special Req."
+          "TS Sta" "TS E" "TS N" "SC Sta" "SC E" "SC N" "CS Sta" "CS E" "CS N" "ST Sta" "ST E" "ST N")
+        (reverse cRows)
+      )
+
+      ;; 20 Materials & Superstructure BOQ
+      (setq mats (ram:get 'xsec 'materials))
+      (ram:xml-write-sheet fp "20_Materials_BOQ"
+        '("Material / Item" "Quantity" "Unit")
+        (if mats
+          (list
+            (list "Total Corridor Length"        (cdr (assoc 'length mats))                                                                   "m")
+            (list "Earthwork Cut (Adjusted)"     (cdr (assoc 'cutAdj mats))                                                                   "m3")
+            (list "Earthwork Fill (Adjusted)"    (cdr (assoc 'fillAdj mats))                                                                  "m3")
+            (list "Track Ballast"                (cdr (assoc 'ballastM3 mats))                                                                "m3")
+            (list "Sub-ballast Layer"            (cdr (assoc 'subBallastM3 mats))                                                             "m3")
+            (list "Blanket Layer"                (cdr (assoc 'blanketM3 mats))                                                                "m3")
+            (list "Side Drain Concrete (Cut)"    (cdr (assoc 'drainConcM3 mats))                                                              "m3")
+            (list "PSC Sleepers (Estimated)"     (cdr (assoc 'sleepers mats))                                                                 "nos")
+            (list (strcat "Rail Length (" (itoa (if (cdr (assoc 'railCount mats)) (cdr (assoc 'railCount mats)) 2)) " x CL)")
+                  (cdr (assoc 'railLengthM mats)) "m")
+            (list "60E1 Rail Mass (60.21 kg/m)"  (if (cdr (assoc 'railWeightT mats)) (cdr (assoc 'railWeightT mats)) 0.0)                     "t")
+            (list "Elastic Rail Clips (ERC)"     (if (cdr (assoc 'elasticClips mats)) (cdr (assoc 'elasticClips mats)) 0)                     "nos")
+            (list "Insulating Liners (6/8/10mm)" (if (cdr (assoc 'insulatingLiners mats)) (cdr (assoc 'insulatingLiners mats)) 0)             "nos")
+            (list "Grooved Rubber Pads"          (if (cdr (assoc 'rubberPads mats)) (cdr (assoc 'rubberPads mats)) 0)                         "nos")
+          )
+          (list (list "No BOQ computed yet (run RAMXSEC)" 0.0 ""))
+        )
+      )
+
+      ;; 21 Multi-Assembly Chainage Templates
+      (setq asms (ram:get 'xsec 'assemblies))
+      (ram:xml-write-sheet fp "21_Assemblies"
+        '("Assembly Name" "From Sta" "To Sta" "Formation W (m)" "Cut Slope" "Fill Slope" "Ballast (m)" "Sub-ballast (m)" "Blanket (m)" "Drain Depth (m)")
+        (if (and asms (> (length asms) 0))
+          (mapcar '(lambda (a)
+            (list (ram:safe-str (nth 0 a))
+                  (ram:fmt-chainage-eq (nth 1 a) 3)
+                  (ram:fmt-chainage-eq (nth 2 a) 3)
+                  (nth 3 a) (nth 4 a) (nth 5 a) (nth 6 a) (nth 7 a) (nth 8 a) (nth 9 a))
+          ) asms)
+          (list
+            (list "Default Template"
+                  (ram:fmt-chainage-eq (ram:get 'halign 'startChainage) 3)
+                  (ram:fmt-chainage-eq (ram:get 'project 'endStation) 3)
+                  (ram:get 'project 'formationWidth)
+                  (ram:get 'project 'sideSlopeCut)
+                  (ram:get 'project 'sideSlopeFill)
+                  (if (ram:get 'project 'ballastThickness) (ram:get 'project 'ballastThickness) 0.35)
+                  (if (ram:get 'project 'subBallastThickness) (ram:get 'project 'subBallastThickness) 0.20)
+                  (if (ram:get 'project 'blanketThickness) (ram:get 'project 'blanketThickness) 0.30)
+                  (ram:get 'project 'drainDepth))
+          )
+        )
+      )
+
       (write-line "</Workbook>" fp)
       (close fp)
-      (princ (strcat "\n[RAM] Exported 18-sheet Excel workbook to: " outPath))
+      (princ (strcat "\n[RAM] Exported 21-sheet Excel workbook to: " outPath))
       T
     )
   )
 )
 
+(defun ram:export-excel-21sheets (outPath / ) (ram:export-excel-18sheets outPath))
 (defun ram:export-excel-16sheets (outPath / ) (ram:export-excel-18sheets outPath))
 (defun ram:export-excel-14sheets (outPath / ) (ram:export-excel-18sheets outPath))
 

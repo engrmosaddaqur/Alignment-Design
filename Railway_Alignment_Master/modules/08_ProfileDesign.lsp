@@ -204,7 +204,7 @@
                        valHt "RAM-PROF-PVI" 0.0 1 0)
       )
 
-      ;; Draw Data Bands honoring elevPrec / chainPrec from Band Manager
+      ;; Draw Data Bands honoring elevPrec / chainPrec from Data Bands
       (setq bands (ram:get 'bands 'list))
       (setq curY y0)
       (foreach b bands

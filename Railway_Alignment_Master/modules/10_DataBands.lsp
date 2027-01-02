@@ -1,5 +1,5 @@
 ;;; ===========================================================================
-;;; 10_DataBands.lsp - Module 10: Profile Data Band Manager
+;;; 10_DataBands.lsp - Module 10: Profile Data Bands
 ;;; Toggle rows ON/OFF, reorder Up/Down, configure Elevation & Chainage precision
 ;;; ===========================================================================
 

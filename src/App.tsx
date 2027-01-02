@@ -22,8 +22,9 @@ import { WorkflowView } from './components/WorkflowView';
 import { SetupView } from './components/SetupView';
 import { DemoPreview } from './components/DemoPreview';
 import { CadUiSimulator } from './components/CadUiSimulator';
+import { BrStandardsView } from './components/BrStandardsView';
 
-type TabKey = 'files' | 'dialogs' | 'preview' | 'workflow' | 'setup';
+type TabKey = 'files' | 'dialogs' | 'preview' | 'brguide' | 'workflow' | 'setup';
 type PreviewMode = 'ui' | 'corridor';
 
 function renderFileIcon(kind: PackageFile['kind']) {
@@ -96,7 +97,7 @@ export default function App() {
             }}
             className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
-            Railway Alignment Master
+            Alignment Master
           </a>
 
           <nav className="flex items-center gap-6 text-sm font-medium">
@@ -105,6 +106,7 @@ export default function App() {
                 ['files', 'Files'],
                 ['dialogs', 'Dialogs'],
                 ['preview', 'Preview'],
+                ['brguide', 'BR Guide'],
                 ['workflow', 'Workflow'],
                 ['setup', 'Setup'],
               ] as const
@@ -285,6 +287,8 @@ export default function App() {
             )}
           </div>
         )}
+
+        {activeTab === 'brguide' && <BrStandardsView />}
 
         {activeTab === 'workflow' && (
           <WorkflowView files={allFiles} onOpenFile={handleOpenFile} />

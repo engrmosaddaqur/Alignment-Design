@@ -1,6 +1,6 @@
 ;;; ===========================================================================
 ;;; RAM_Config.lsp - Global Constants, Layer Definitions & Gauge Standards
-;;; Part of Railway Alignment Master v1.0 (AutoCAD AutoLISP)
+;;; Part of Alignment Master v1.0 (AutoCAD AutoLISP)
 ;;; Note: Default speeds, cant limits, slopes, offsets & radii are editable.
 ;;;       Always replace with approved railway authority design criteria.
 ;;; ===========================================================================
@@ -43,20 +43,70 @@
     ("RAM-XSEC-DRAIN"   4 "CONTINUOUS" 18)
     ("RAM-XSEC-GRID"    8 "CONTINUOUS" 9)
     ("RAM-XSEC-BOQ"     7 "CONTINUOUS" 18)
+    ("RAM-XSEC-SOD"     6 "DASHED"     18)
     ("RAM-MASS-HAUL"    4 "CONTINUOUS" 25)
     ("RAM-SHEET-FRM"    7 "CONTINUOUS" 30)
     ("RAM-TBL-GRID"     7 "CONTINUOUS" 18)
     ("RAM-TBL-TEXT"     2 "CONTINUOUS" 13)
+    ("RAM-LWR-PLAN"     1 "DASHDOT"    25)
+    ("RAM-TRACK-SIGNS"  3 "CONTINUOUS" 18)
+    ("RAM-CORR-3D"      4 "CONTINUOUS" 25)
+    ("RAM-DETAIL-BR"    5 "DASHED"     20)
   )
 )
 
-;; Gauge Presets:
+;; Gauge Presets (BRWWM 2013 / Table 4.2, 60E1 72 mm rail head):
 ;; (Code NominalMm EffectiveMm MaxCantMm MaxCdMm MaxCxMm FormationWidthM RailToFormDepthM)
 (setq *RAM:GAUGE-PRESETS*
   '(
-    ("BG" 1676.0 1750.0 165.0 100.0 75.0 6.85 0.65)
-    ("MG" 1000.0 1058.0 100.0  50.0 65.0 5.50 0.55)
-    ("SG" 1435.0 1500.0 150.0 100.0 75.0 6.20 0.60)
+    ("BG"         1676.0 1750.0 165.0 75.0 75.0 6.096 0.65)
+    ("MG"         1000.0 1072.0  90.0 50.0 50.0 4.877 0.55)
+    ("SG"         1435.0 1500.0 150.0 100.0 75.0 6.200 0.60)
+    ("DG"         1676.0 1750.0 145.0 75.0 75.0 6.850 0.65)
+    ("Dual Gauge" 1676.0 1750.0 145.0 75.0 75.0 6.850 0.65)
+  )
+)
+
+;; Bangladesh Railway Track Construction Standards (Typical — project contracts/BR circulars govern)
+(setq *RAM:BR-STANDARDS*
+  '(
+    (bgMinR           . 175.0)    ;; Sharpest BG curve radius (10 deg)
+    (mgMinR           . 110.0)    ;; Sharpest MG curve radius (16 deg)
+    (dgBgMaxCant      . 145.0)    ;; Dual-Gauge BG cant cap (equiv MG ~89 mm <= 90 mm)
+    (bgCantRateMmSec  . 55.0)     ;; Typical cant rate limit BG (mm/s)
+    (mgCantRateMmSec  . 35.0)     ;; Typical cant rate limit MG (mm/s)
+    (bgTrackSpaceM    . 4.267)    ;; Min straight track spacing BG (14 ft)
+    (mgTrackSpaceM    . 3.658)    ;; Min straight track spacing MG (12 ft)
+    (bgAxleLoadKn     . 250.0)    ;; BG max static axle load (25 t)
+    (mgAxleLoadKn     . 150.0)    ;; MG max static axle load (15 t)
+    (lwrMinR          . 880.0)    ;; LWR prohibited on curves sharper than 880 m (~2 deg)
+    (lwrRevMinR       . 875.0)    ;; LWR reverse curve min radius (m)
+    (swrMinR          . 440.0)    ;; SWR range: 440 m <= R < 880 m (fish-plated below 440 m)
+    (wideGaugeR       . 438.0)    ;; Wide-gauge PSC sleepers + 6/8/10 mm liners below ~4 deg
+    (checkRailR       . 218.0)    ;; Check rail inside inner BG rail below ~8 deg
+    (sejMinR          . 3500.0)   ;; SEJ prohibited sharper than 0.5 deg
+    (bgMinVR          . 3000.0)   ;; Min vertical curve radius BG (m)
+    (mgMinVR          . 2500.0)   ;; Min vertical curve radius MG (m)
+    (lwrMaxGradPct    . 1.0)      ;; LWR max gradient 1 in 100 (1.0%)
+    (desMaxGradPct    . 0.5)      ;; Desirable max gradient 1 in 200 (0.5%)
+    (prefMaxGradPct   . 0.25)     ;; Preferred max gradient 1 in 400 (0.25%)
+    (lwrVcurveDeltaG  . 0.4)      ;; Vertical curve required for LWR when dG >= 0.4%
+    (bridgeGuardLen   . 12.2)     ;; Guard rail span threshold (40 ft)
+    (bridgeBallastMm  . 300.0)    ;; Min ballast cushion on ballasted bridges (mm)
+    (lcJointClearM    . 6.0)      ;; No rail joint within LC or 6 m either side
+    (stakeStraightM   . 50.0)     ;; Setting-out stakes on straights (m)
+    (stakeCurveM      . 10.0)     ;; Setting-out stakes on curves/transitions (m)
+    (rail60E1AreaMm2  . 7670.0)   ;; 60E1 rail cross-sectional area (mm2)
+    (rail60E1KgPerM   . 60.21)    ;; 60E1 rail mass (kg/m)
+    (steelE_Nmm2      . 210000.0) ;; Modulus of elasticity of rail steel (N/mm2)
+    (steelAlpha       . 0.00001152) ;; Thermal expansion coeff (/degC)
+    (tmDefaultC       . 29.5)     ;; Mean rail temperature Dhaka-Chattogram (degC)
+    (tdMinC           . 34.5)     ;; Destressing temp low bound (60 kg/m)
+    (tdMaxC           . 39.5)     ;; Destressing temp high bound (60 kg/m)
+    (dgHotPatrolOffC  . 15.0)     ;; Dual-Gauge hot-weather patrolling: td + 15 degC
+    (sgHotPatrolOffC  . 20.0)     ;; Single-Gauge hot-weather patrolling: td + 20 degC
+    (anchorBgMperC    . 2.5)      ;; Destressing anchor length BG (m/degC)
+    (anchorMgMperC    . 4.5)      ;; Destressing anchor length MG (m/degC)
   )
 )
 

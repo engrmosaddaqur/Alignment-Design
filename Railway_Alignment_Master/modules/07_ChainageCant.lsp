@@ -153,12 +153,13 @@
         (setq eSta  (cdr (assoc 'endSta el)))
         (setq midSta (/ (+ sSta eSta) 2.0))
         (setq gw    (ram:calc-gauge-widening r 3.8))
-        (if (or (= mode "BG") (= mode "Dual Gauge"))
+        (if (or (= mode "BG") (ram:is-dual-gauge-p mode))
           (progn
             (setq bgRes (ram:calc-cant
                           (ram:get 'cant 'bgEffGauge) speed r
                           (ram:get 'cant 'bgActualCant) (min lsIn lsOut)
-                          (ram:get 'cant 'bgMaxCant) (ram:get 'cant 'bgMaxCd)
+                          (if (ram:is-dual-gauge-p mode) 145.0 (ram:get 'cant 'bgMaxCant))
+                          (ram:get 'cant 'bgMaxCd)
                           (ram:get 'cant 'bgMaxCx) gradLim))
             (setq records
               (cons (append (list (cons 'chainage midSta) (cons 'gauge "BG")
@@ -169,7 +170,7 @@
                     records))
           )
         )
-        (if (or (= mode "MG") (= mode "Dual Gauge"))
+        (if (or (= mode "MG") (ram:is-dual-gauge-p mode))
           (progn
             (setq mgRes (ram:calc-cant
                           (ram:get 'cant 'mgEffGauge) speed r
@@ -315,7 +316,7 @@
   (ram:set 'project 'cantGradLimit (ram:to-real (get_tile "ed_grad_lim") 720.0))
   (ram:set 'cant 'bgEffGauge   (ram:to-real (get_tile "ed_bg_gauge") 1750.0))
   (ram:set 'cant 'bgActualCant (ram:to-real (get_tile "ed_bg_ca") 85.0))
-  (ram:set 'cant 'mgEffGauge   (ram:to-real (get_tile "ed_mg_gauge") 1058.0))
+  (ram:set 'cant 'mgEffGauge   (ram:to-real (get_tile "ed_mg_gauge") 1072.0))
   (ram:set 'cant 'mgActualCant (ram:to-real (get_tile "ed_mg_ca") 55.0))
 )
 

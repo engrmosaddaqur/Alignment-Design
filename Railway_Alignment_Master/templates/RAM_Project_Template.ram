@@ -1,4 +1,4 @@
-;;; Railway Alignment Master Project Data File (.ram)
+;;; Alignment Master Project Data File (.ram)
 ;;; Sample template loaded via Module 01 -> Open Project
 ((project
   (name . "Railway Alignment Project")

@@ -1,11 +1,11 @@
 ; ============================================================================
-; Railway Alignment Master v1.0 - Inno Setup Windows Installer Script
+; Alignment Master v1.0 - Inno Setup Windows Installer Script
 ; Developer : Mosaddaq
 ; Target    : C:\CAD Tools\Alignment Design
 ; Built via : GitHub Actions (.github/workflows/build-exe.yml)
 ; ============================================================================
 
-#define MyAppName "Railway Alignment Master"
+#define MyAppName "Alignment Master"
 #define MyAppVersion "1.0"
 #define MyAppPublisher "Mosaddaq"
 #define MyInstallDir "C:\CAD Tools\Alignment Design"

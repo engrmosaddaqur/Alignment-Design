@@ -313,4 +313,54 @@
   )
 )
 
+;; Interactive live PVI pick-and-move directly inside Profile View (command: RAMPVIMOVE)
+(defun ram:va-pick-move-pvi ( / ins pvis hS vS vEx datum sta0 pPick bestIdx bestD i p px py d pNew newSta newElev updated sorted )
+  (setq ins  (ram:get 'profile 'insertPt))
+  (setq pvis (ram:get 'valign 'pvis))
+  (cond
+    ((not ins) (princ "\n[RAM] Draw Profile View first (RAMPROF) before moving PVIs visually."))
+    ((or (not pvis) (= (length pvis) 0)) (princ "\n[RAM] No PVIs found. Add PVIs first via RAMVA."))
+    (T
+     (setq hS    (max 1.0 (ram:get 'profile 'hScale)))
+     (setq vS    (max 1.0 (ram:get 'profile 'vScale)))
+     (setq vEx   (/ hS vS))
+     (setq datum (ram:get 'profile 'datumValue))
+     (setq sta0  (ram:get 'halign 'startChainage))
+     (setq pPick (getpoint "\nPick near PVI to move on Profile View: "))
+     (if pPick
+       (progn
+         (setq bestIdx 0 bestD 1e18 i 0)
+         (foreach p pvis
+           (setq px (+ (car ins) (- (nth 1 p) sta0)))
+           (setq py (+ (cadr ins) (* (- (nth 2 p) datum) vEx)))
+           (setq d  (ram:dist2d pPick (list px py)))
+           (if (< d bestD) (setq bestD d bestIdx i))
+           (setq i (1+ i))
+         )
+         (setq p (nth bestIdx pvis))
+         (setq pNew (getpoint pPick
+                      (strcat "\nPick new position for " (nth 0 p)
+                              " (cur STA " (ram:fmt-chainage-eq (nth 1 p) 2)
+                              " EL " (rtos (nth 2 p) 2 3) "): ")))
+         (if pNew
+           (progn
+             (setq newSta  (+ sta0 (- (car pNew) (car ins))))
+             (setq newElev (+ datum (/ (- (cadr pNew) (cadr ins)) vEx)))
+             (setq updated (list (nth 0 p) newSta newElev (nth 3 p)))
+             (setq sorted  (vl-sort (subst updated p pvis) '(lambda (a b) (< (nth 1 a) (nth 1 b)))))
+             (ram:set 'valign 'pvis sorted)
+             (ram:mark-dirty 'designProfile)
+             (ram:rebuild-profile)
+             (princ (strcat "\n[RAM] Moved " (nth 0 p) " -> STA " (ram:fmt-chainage-eq newSta 3)
+                            "  EL " (rtos newElev 2 3) " m."))
+           )
+         )
+       )
+     )
+    )
+  )
+)
+
+(defun c:RAMPVIMOVE () (ram:with-undo 'ram:va-pick-move-pvi) (princ))
+
 (princ)

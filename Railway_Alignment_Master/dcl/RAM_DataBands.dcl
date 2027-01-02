@@ -1,7 +1,7 @@
-// RAM_DataBands.dcl - Module 10: Profile Data Band Manager
+// RAM_DataBands.dcl - Module 10: Profile Data Bands
 
 ram_data_bands : dialog {
-  label = "Module 10 - Profile Data Band Manager";
+  label = "Module 10 - Profile Data Bands";
 
   : row {
     : boxed_column {

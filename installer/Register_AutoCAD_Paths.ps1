@@ -75,7 +75,7 @@ foreach ($AppsKey in $AppParentKeys) {
     if (-not (Test-Path -LiteralPath $Target)) {
       New-Item -Path $Target -Force | Out-Null
     }
-    Set-ItemProperty -Path $Target -Name "DESCRIPTION" -Value "Railway Alignment Master v1.0"
+    Set-ItemProperty -Path $Target -Name "DESCRIPTION" -Value "Alignment Master v1.0"
     Set-ItemProperty -Path $Target -Name "LOADCTRLS" -Value 2 -Type DWord
     Set-ItemProperty -Path $Target -Name "LOADER" -Value $LoaderPath
     Set-ItemProperty -Path $Target -Name "MANAGED" -Value 0 -Type DWord

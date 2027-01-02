@@ -1,5 +1,5 @@
 // tests/validate_geometry.mjs
-// Automated verification for Railway Alignment Master v1.0
+// Automated verification for Alignment Master v1.0
 // Runs locally and inside GitHub Actions before building the Windows EXE.
 
 import assert from 'node:assert/strict';

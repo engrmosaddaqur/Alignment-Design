@@ -1,4 +1,4 @@
-// RAM_Surface.dcl - Module 04: TIN Surface Manager (v1.0)
+// RAM_Surface.dcl - Module 04: TIN Surface (v1.0)
 
 ram_surface_manager : dialog {
   label = "Module 04 - TIN Surface, Breaklines & Contours";

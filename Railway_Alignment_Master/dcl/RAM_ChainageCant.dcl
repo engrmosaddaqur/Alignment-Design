@@ -1,4 +1,4 @@
-// RAM_ChainageCant.dcl - Module 07: Chainage & Cant Manager (v1.0)
+// RAM_ChainageCant.dcl - Module 07: Chainage & Cant (v1.0)
 
 ram_chainage_cant : dialog {
   label = "Module 07 - Chainage, Cant & Runoff Gradient (BG / MG / Dual Gauge)";

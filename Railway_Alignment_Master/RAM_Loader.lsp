@@ -1,5 +1,5 @@
 ;;; ===========================================================================
-;;; Railway Alignment Master (RAM) - Main Loader & Command Dispatcher
+;;; Alignment Master (RAM) - Main Loader & Command Dispatcher
 ;;; AutoCAD AutoLISP Entry Point
 ;;; Author  : Mosaddaq
 ;;; Version : 1.0
@@ -90,6 +90,8 @@
       "modules/14_DemoLoader.lsp"
       "modules/15_UserHelpers.lsp"
       "modules/16_LabelManager.lsp"
+      "modules/17_MultiManager.lsp"
+      "modules/18_BRTrackTools.lsp"
     )
   )
   (setq ok T)
@@ -105,7 +107,7 @@
       (if (fboundp 'ram:reattach-all-reactors) (ram:reattach-all-reactors))
       (vl-catch-all-apply 'ram:ensure-cadtools-ui (list nil))
       (princ "\n==========================================================")
-      (princ "\n  Railway Alignment Master v1.0 loaded successfully.")
+      (princ "\n  Alignment Master v1.0 loaded successfully.")
       (princ "\n  Developer : Mosaddaq")
       (princ (strcat "\n  Root Path : " *RAM:ROOT*))
       (princ "\n  Menu/Tab  : CAD Tools (type RAMMENU to reload)")
@@ -156,10 +158,12 @@
   )
 )
 
-(defun ram:ensure-cadtools-ui ( forceReload / groupName cuixPath mnuPath oldCmd oldFile loadedNow )
+(defun ram:ensure-cadtools-ui ( forceReload / groupName cuixPath mnuPath cuixWin mnuWin oldCmd oldFile loadedNow )
   (setq groupName "CADTOOLS_RAM")
   (setq cuixPath  (ram:path "menu/CAD_Tools_RAM.cuix"))
   (setq mnuPath   (ram:path "menu/RAM_Menu.mnu"))
+  (setq cuixWin   (vl-string-translate "/" "\\" cuixPath))
+  (setq mnuWin    (vl-string-translate "/" "\\" mnuPath))
   (setq oldCmd    (getvar "CMDECHO"))
   (setq oldFile   (getvar "FILEDIA"))
   (setq loadedNow nil)
@@ -173,7 +177,7 @@
   ;; Try partial CUIX first (adds both CAD Tools Menu Bar & Ribbon Tab)
   (if (and (not (menugroup groupName)) (findfile cuixPath))
     (progn
-      (vl-catch-all-apply 'command (list "_.-menuload" cuixPath))
+      (vl-catch-all-apply 'command (list "_.-menuload" cuixWin))
       (if (menugroup groupName) (setq loadedNow T))
     )
   )
@@ -181,12 +185,12 @@
   ;; Fallback to MNU (AutoCAD compiles natively for its exact version)
   (if (and (not (menugroup groupName)) (findfile mnuPath))
     (progn
-      (vl-catch-all-apply 'command (list "_.-menuload" mnuPath))
+      (vl-catch-all-apply 'command (list "_.-menuload" mnuWin))
       (if (menugroup groupName) (setq loadedNow T))
     )
   )
 
-  ;; Show Menu Bar & dock "CAD Tools" pull-down if not already visible
+  ;; Show Menu Bar, dock "CAD Tools" pull-down & ensure Ribbon is visible
   (if (menugroup groupName)
     (progn
       (if (and (or loadedNow forceReload)
@@ -197,7 +201,7 @@
       (if (not (ram:menubar-has-cadtools))
         (ram:insert-cadtools-menubar)
       )
-      (if (and forceReload
+      (if (and (or loadedNow forceReload)
                (numberp (getvar "RIBBONSTATE"))
                (= (getvar "RIBBONSTATE") 0))
         (vl-catch-all-apply 'command (list "_.RIBBON"))
@@ -208,8 +212,8 @@
     )
   )
 
-  (vl-catch-all-apply 'setvar (list "FILEDIA" oldFile))
-  (vl-catch-all-apply 'setvar (list "CMDECHO" oldCmd))
+  (if oldFile (vl-catch-all-apply 'setvar (list "FILEDIA" oldFile)))
+  (if oldCmd  (vl-catch-all-apply 'setvar (list "CMDECHO" oldCmd)))
   (princ)
 )
 
@@ -381,6 +385,9 @@
 (defun c:RAMUPDALIGN () (ram:rebuild-alignment) (princ))
 (defun c:RAMUPDPROF  () (ram:rebuild-profile) (princ))
 (defun c:RAMVALID    () (ram:print-validation-report) (princ))
+(defun c:RAMALNMGR   () (ram:dlg-multi-align-mgr) (princ))
+(defun c:RAMSRFMGR   () (ram:dlg-multi-srf-mgr) (princ))
+(defun c:RAMPVIMOVE  () (ram:with-undo 'ram:va-pick-move-pvi) (princ))
 (defun c:RAMMENU     () (ram:ensure-cadtools-ui T) (princ))
 (defun c:RM          () (c:RAM))
 

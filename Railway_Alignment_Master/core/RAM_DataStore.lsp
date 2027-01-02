@@ -37,7 +37,7 @@
         (cons 'minVerticalK 120.0)
         (cons 'minReverseStraight 50.0)
         (cons 'doubleTrackSpacing 4.725)
-        (cons 'ballastThickness 0.35)
+        (cons 'ballastThickness 0.30)
         (cons 'ballastTopWidth 3.50)
         (cons 'subBallastThickness 0.20)
         (cons 'blanketThickness 0.30)
@@ -141,15 +141,15 @@
       (list
         (cons 'gaugeMode "Dual Gauge")
         (cons 'bgEffGauge 1750.0)
-        (cons 'mgEffGauge 1058.0)
+        (cons 'mgEffGauge 1072.0)
         (cons 'bgActualCant 85.0)
         (cons 'mgActualCant 55.0)
         (cons 'bgMaxCant 165.0)
-        (cons 'mgMaxCant 100.0)
-        (cons 'bgMaxCd 100.0)
+        (cons 'mgMaxCant 90.0)
+        (cons 'bgMaxCd 75.0)
         (cons 'mgMaxCd 50.0)
         (cons 'bgMaxCx 75.0)
-        (cons 'mgMaxCx 65.0)
+        (cons 'mgMaxCx 50.0)
         (cons 'cantGradLimit 720.0)
         (cons 'records '())
       )
@@ -214,6 +214,8 @@
         (cons 'chainPrec 3)
       )
     )
+    (cons 'alignments '())
+    (cons 'surfaces '())
     (cons 'dynamic
       (list
         (cons 'autoSync T)
@@ -350,7 +352,7 @@
       (setq fp (open filePath "w"))
       (if fp
         (progn
-          (write-line ";;; Railway Alignment Master Project Data File (.ram)" fp)
+          (write-line ";;; Alignment Master Project Data File (.ram)" fp)
           (write-line (strcat ";;; Saved Version: " *RAM:VERSION*) fp)
           (prin1 *RAM:DATA* fp)
           (write-line "" fp)

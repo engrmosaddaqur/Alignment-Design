@@ -1,7 +1,7 @@
 ;;; ===========================================================================
-;;; 11_TablesReports.lsp - Engineering Tables & 18-Sheet Excel/CSV Export v1.0
+;;; 11_TablesReports.lsp - Engineering Tables & 21-Sheet Excel/CSV Export v1.0
 ;;; Adds Structures & Turnouts Table, Mass-Haul Schedule, Cross-Section &
-;;; Earthwork Volume Table + 18-Sheet Workbook export + .xlsx VBS bridge.
+;;; Earthwork Volume Table + 21-Sheet Workbook export + .xlsx VBS bridge.
 ;;; ===========================================================================
 
 (defun ram:insert-table-entmake (pt title headers rows / sc rh cw x0 y0 nCols nRows rIdx cIdx )
@@ -217,7 +217,7 @@
          (if outPath (ram:export-csv outPath (car ds) (cadr ds)))
         )
         ((= act 3)
-         (setq outPath (getfiled "Export 18-Sheet Excel Workbook (.xls XML)"
+         (setq outPath (getfiled "Export 21-Sheet Excel Workbook (.xls XML)"
                                  (ram:get 'project 'folder) "xls" 1))
          (if outPath (ram:export-excel-18sheets outPath))
         )
@@ -230,7 +230,7 @@
              (ram:export-excel-18sheets outPath)
              (setq vbsPath (ram:write-xlsx-converter-vbs outPath (strcat outPath "x")))
              (if vbsPath
-               (alert (strcat "Exported 18-sheet workbook and helper script:\n" vbsPath "\nDouble-click the .vbs file on Windows Excel to save as formatted .xlsx."))
+               (alert (strcat "Exported 21-sheet workbook and helper script:\n" vbsPath "\nDouble-click the .vbs file on Windows Excel to save as formatted .xlsx."))
              )
            )
          )

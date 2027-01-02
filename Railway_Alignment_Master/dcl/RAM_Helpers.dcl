@@ -42,7 +42,7 @@ ram_layer_toggle : dialog {
 }
 
 ram_quick_help : dialog {
-  label = "Railway Alignment Master v1.0 - Quick Help (RAMHELP)";
+  label = "Alignment Master v1.0 - Quick Help (RAMHELP)";
 
   : boxed_column {
     label = "Recommended Workflow & Shortcuts";

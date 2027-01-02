@@ -1,4 +1,4 @@
-// RAM_Points.dcl - Module 02: Survey Point Import & Point Manager (v1.0)
+// RAM_Points.dcl - Module 02: Survey Point Import & Points (v1.0)
 
 ram_survey_import : dialog {
   label = "Module 02 - Survey Point Import (PENZD)";
@@ -38,7 +38,7 @@ ram_survey_import : dialog {
 }
 
 ram_point_manager : dialog {
-  label = "Module 02 - Survey Point Manager";
+  label = "Module 02 - Survey Points";
 
   : row {
     : text     { key = "txt_pt_count"; width = 32; }

@@ -1,4 +1,4 @@
-Railway Alignment Master v1.0
+Alignment Master v1.0
 Developer: Mosaddaq
 ============================================================
 

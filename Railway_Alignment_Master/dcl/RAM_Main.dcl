@@ -1,10 +1,10 @@
 // ===========================================================================
-// RAM_Main.dcl - Railway Alignment Master v1.0 (Universal UI Architecture)
+// RAM_Main.dcl - Alignment Master v1.0 (Universal UI Architecture)
 // Launched via AutoCAD command: RAM
 // ===========================================================================
 
 ram_main_panel : dialog {
-  label = "Railway Alignment Master v1.0 - Developer: Mosaddaq";
+  label = "Alignment Master v1.0 - Developer: Mosaddaq";
   initial_focus = "btn_m01";
 
   : boxed_column {
@@ -27,20 +27,20 @@ ram_main_panel : dialog {
   : row {
     : column {
       : boxed_column {
-        label = "File Manager";
-        : button { key = "btn_m01"; label = "Project Manager (Scale / Units / Save)"; width = 44; }
+        label = "File";
+        : button { key = "btn_m01"; label = "Project (Scale / Units / Save)"; width = 44; }
       }
       : boxed_column {
-        label = "Point Manager";
+        label = "Points";
         : button { key = "btn_m02"; label = "Survey Points (Import / Edit / Export)"; width = 44; }
-        : button { key = "btn_m03"; label = "Point Group Manager (Filters)"; width = 44; }
+        : button { key = "btn_m03"; label = "Point Groups (Filters)"; width = 44; }
       }
       : boxed_column {
-        label = "Surface Manager";
+        label = "Surface";
         : button { key = "btn_m04"; label = "TIN Surface & Contours (Breaklines)"; width = 44; }
       }
       : boxed_column {
-        label = "Alignment Manager";
+        label = "Alignment";
         : button { key = "btn_m05"; label = "Horizontal Alignment (Cubic / Preview)"; width = 44; }
         : button { key = "btn_m06"; label = "Geometry Editor (Edit PI / Validate)"; width = 44; }
         : button { key = "btn_m07"; label = "Chainage & Cant (Widening / ROW)"; width = 44; }
@@ -49,19 +49,19 @@ ram_main_panel : dialog {
     }
     : column {
       : boxed_column {
-        label = "Profile Manager";
+        label = "Profile";
         : button { key = "btn_m08";   label = "Ground Profile & View (RL / Grid)"; width = 44; }
         : button { key = "btn_m09";   label = "Vertical Alignment (PVI / Pick)"; width = 44; }
-        : button { key = "btn_bands"; label = "Profile Data Bands Manager"; width = 44; }
+        : button { key = "btn_bands"; label = "Profile Data Bands"; width = 44; }
       }
       : boxed_column {
-        label = "Section Manager";
+        label = "Sections";
         : button { key = "btn_m12"; label = "Cross-Sections, Mass-Haul & Layouts"; width = 44; }
       }
       : boxed_column {
-        label = "Label Manager";
-        : button { key = "btn_lbl"; label = "Label Manager (Points / Align / Prof)"; width = 44; }
-        : button { key = "btn_m11"; label = "Tables & 18-Sheet Excel / CSV"; width = 44; }
+        label = "Labels";
+        : button { key = "btn_lbl"; label = "Labels (Points / Align / Prof)"; width = 44; }
+        : button { key = "btn_m11"; label = "Tables & 21-Sheet Excel / CSV"; width = 44; }
       }
       : spacer { height = 2; }
     }

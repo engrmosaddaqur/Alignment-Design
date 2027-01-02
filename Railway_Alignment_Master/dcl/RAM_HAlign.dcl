@@ -12,7 +12,7 @@ ram_halign_designer : dialog {
   }
 
   : boxed_column {
-    label = "Curve & Asymmetric Transition Settings (Cubic Parabola)";
+    label = "Curve & Asymmetric Transition (Clothoid / Cubic Parabola)";
     : edit_box   { key = "ed_radius"; label = "Curve Radius (m):";      edit_width = 14; }
     : row {
       : edit_box { key = "ed_ls_in";  label = "Entry Ls In (m):"; edit_width = 12; }

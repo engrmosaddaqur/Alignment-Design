@@ -1,5 +1,5 @@
 ;;; ===========================================================================
-;;; 01_ProjectManager.lsp - Module 01: Project Manager (v1.0 Universal UI)
+;;; 01_ProjectManager.lsp - Module 01: Project (v1.0 Universal UI)
 ;;; Adds Plot Scale, Station Format (0+000 / KM), Cant Gradient Limit,
 ;;; Formation Width, and Cut/Fill Side Slopes.
 ;;; ===========================================================================

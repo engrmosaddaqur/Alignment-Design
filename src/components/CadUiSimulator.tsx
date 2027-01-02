@@ -64,14 +64,16 @@ const INITIAL_STATE: SimState = {
 
 const COMMANDS: CmdDef[] = [
   { id: 'RAM', cmd: 'RAM', label: 'Main Control Panel (RAM)', menuLabel: 'Main Control Panel (RAM)', file: 'RAM_Loader.lsp', dialog: 'ram_main_panel', group: 'proj', glyph: 'panel', desc: 'Opens the Universal UI Main Control Panel (alias: RM). Shows project counts, dirty status, guided Next-Step, and Quick Tools.' },
-  { id: 'RAMPROJ', cmd: 'RAMPROJ', label: 'Project Manager', menuLabel: 'Project Manager (RAMPROJ)', file: 'modules/01_ProjectManager.lsp', dialog: 'ram_project_manager', group: 'proj', glyph: 'project', desc: 'Configure project name, plot scale, BG/MG/Dual Gauge, ruling gradient, min K, title block, custom .dwt/.dwg template file browse, georeference, Recent Projects (last 5), and .bak backups.' },
+  { id: 'RAMPROJ', cmd: 'RAMPROJ', label: 'Project', menuLabel: 'Project (RAMPROJ)', file: 'modules/01_ProjectManager.lsp', dialog: 'ram_project_manager', group: 'proj', glyph: 'project', desc: 'Configure project name, plot scale, BG/MG/Dual Gauge, ruling gradient, min K, title block, custom .dwt/.dwg template file browse, georeference, Recent Projects (last 5), and .bak backups.' },
   { id: 'RAMIMP', cmd: 'RAMIMP', label: 'Survey Point Import', menuLabel: 'Survey Point Import (RAMIMP)', file: 'modules/02_SurveyPoints.lsp', dialog: 'ram_survey_import', group: 'surv', glyph: 'import', desc: 'Imports duplicate-safe PENZD CSV/TXT with live preview, Sample CSV creator, and multi-line bad-row error report.', simAction: (s) => ({ next: { ...s, points: 25, dirty: Array.from(new Set([...s.dirty, 'surface', 'groundProfile'])) }, log: '[RAM] Imported 25 clean PENZD points (0 bad rows). Next: Build TIN Surface.' }) },
-  { id: 'RAMPTS', cmd: 'RAMPTS', label: 'Survey Point Manager', menuLabel: 'Survey Point Manager (RAMPTS)', file: 'modules/02_SurveyPoints.lsp', dialog: 'ram_point_manager', group: 'surv', glyph: 'points', desc: 'Search, zoom, add, delete, pick-edit, and export survey points to CSV.' },
+  { id: 'RAMPTS', cmd: 'RAMPTS', label: 'Survey Points', menuLabel: 'Survey Points (RAMPTS)', file: 'modules/02_SurveyPoints.lsp', dialog: 'ram_point_manager', group: 'surv', glyph: 'points', desc: 'Search, zoom, add, delete, pick-edit, and export survey points to CSV.' },
   { id: 'RAMEDITPT', cmd: 'RAMEDITPT', label: 'Pick & Edit Point', menuLabel: 'Pick & Edit Point (RAMEDITPT)', file: 'modules/02_SurveyPoints.lsp', group: 'surv', glyph: 'edit', desc: 'Pick near any survey point in Plan View to edit its Elevation (Z) and Description directly.' },
-  { id: 'RAMGRP', cmd: 'RAMGRP', label: 'Point Group Manager', menuLabel: 'Point Group Manager (RAMGRP)', file: 'modules/03_PointGroups.lsp', dialog: 'ram_point_groups', group: 'surv', glyph: 'groups', desc: 'Manage wildcard filters (GL*, CL*, TOP*, TOE*, DRAIN*, BR*, CULV*).' },
+  { id: 'RAMGRP', cmd: 'RAMGRP', label: 'Point Groups', menuLabel: 'Point Groups (RAMGRP)', file: 'modules/03_PointGroups.lsp', dialog: 'ram_point_groups', group: 'surv', glyph: 'groups', desc: 'Manage wildcard filters (GL*, CL*, TOP*, TOE*, DRAIN*, BR*, CULV*).' },
   { id: 'RAMSRF', cmd: 'RAMSRF', label: 'TIN Surface & Contours', menuLabel: 'TIN Surface & Contours (RAMSRF)', file: 'modules/04_SurfaceManager.lsp', dialog: 'ram_surface_manager', group: 'surv', glyph: 'tin', desc: 'Builds Delaunay TIN surface with 4 styles (Standard 1m/5m, Detailed 0.5m/2.5m, Elevation Color Bands, Slope & Contours), breaklines, spatial grid index, and joined contours.', simAction: (s) => ({ next: { ...s, tin: Math.max(s.tin, 34), dirty: s.dirty.filter((d) => d !== 'surface') }, log: '[RAM] TIN built (34 triangles) with spatial grid & styled contours.' }) },
+  { id: 'RAMSRFMGR', cmd: 'RAMSRFMGR', label: 'Multi-Surface', menuLabel: 'Multi-Surface (RAMSRFMGR)', file: 'modules/17_MultiManager.lsp', dialog: 'ram_multi_srf_mgr', group: 'surv', glyph: 'tin', desc: 'Save, clone, delete, and switch between multiple named surfaces (Existing Ground, Sub-Grade, Proposed FG).' },
   { id: 'RAMSPOT', cmd: 'RAMSPOT', label: 'Spot Elevation & Slope', menuLabel: 'Spot Elevation & Slope (RAMSPOT)', file: 'modules/04_SurfaceManager.lsp', group: 'surv', glyph: 'spot', desc: 'Labels grid spot elevations (Z) and terrain slopes (%) directly over the TIN surface.' },
-  { id: 'RAMHA', cmd: 'RAMHA', label: 'Horizontal Alignment', menuLabel: 'Horizontal Alignment (RAMHA)', file: 'modules/05_HorizontalAlign.lsp', dialog: 'ram_halign_designer', group: 'align', glyph: 'halign', desc: 'Guided ordinal point prompts (1st/2nd/3rd/4th...), spiral-arc-spiral transitions, default Start/100m/End 2m perpendicular pegs with 2 outer circles, and 3-decimal perpendicular TS/SC/CS/ST callouts.', simAction: (s) => ({ next: { ...s, elements: Math.max(s.elements, 7), dirty: Array.from(new Set([...s.dirty, 'groundProfile', 'xsec'])) }, log: '[RAM] Alignment drawn with 100m dual-circle 2m pegs & 3-dec TS/SC/CS/ST callouts.' }) },
+  { id: 'RAMHA', cmd: 'RAMHA', label: 'Horizontal Alignment', menuLabel: 'Horizontal Alignment (RAMHA)', file: 'modules/05_HorizontalAlign.lsp', dialog: 'ram_halign_designer', group: 'align', glyph: 'halign', desc: 'Guided ordinal point prompts (1st/2nd/3rd/4th...), exact Clothoid (Euler Spiral) & Cubic Parabola transitions, default Start/100m/End 2m perpendicular pegs with 2 outer circles, and 3-decimal perpendicular TS/SC/CS/ST callouts.', simAction: (s) => ({ next: { ...s, elements: Math.max(s.elements, 7), dirty: Array.from(new Set([...s.dirty, 'groundProfile', 'xsec'])) }, log: '[RAM] Alignment drawn (Clothoid spiral) with 100m dual-circle 2m pegs & 3-dec TS/SC/CS/ST.' }) },
+  { id: 'RAMALNMGR', cmd: 'RAMALNMGR', label: 'Multi-Alignment', menuLabel: 'Multi-Alignment (RAMALNMGR)', file: 'modules/17_MultiManager.lsp', dialog: 'ram_multi_align_mgr', group: 'align', glyph: 'halign', desc: 'Save, clone, delete, and switch between multiple named alignments (Main Line, Loop, Siding, Yard).' },
   { id: 'RAMCURVETBL', cmd: 'RAMCURVETBL', label: 'Curve Data Table', menuLabel: 'Curve Data Table (RAMCURVETBL)', file: 'modules/05_HorizontalAlign.lsp', group: 'align', glyph: 'table', desc: 'Places Curve Data Table at picked point: Curve No., LH/RH Direction, Radius with Degree of Curvature (1750/R), Ls1, Lc, Ls2, Total Length, and TS/SC/CS/ST Chainage + X/Y coordinates.', simAction: (s) => ({ next: s, log: '[RAM] Placed Curve Data Table (LH/RH, R & Deg, Ls1/Lc/Ls2, TS/SC/CS/ST coords).' }) },
   { id: 'RAMTRACK2', cmd: 'RAMTRACK2', label: 'Parallel Track-2 (Double)', menuLabel: 'Parallel Track-2 (RAMTRACK2)', file: 'modules/05_HorizontalAlign.lsp', group: 'align', glyph: 'track2', desc: 'Draws parallel second-line centerline (default 4.725 m spacing) and auto-updates on rebuild.' },
   { id: 'RAMSTAEQ', cmd: 'RAMSTAEQ', label: 'Add Station Equation', menuLabel: 'Add Station Equation (RAMSTAEQ)', file: 'modules/05_HorizontalAlign.lsp', group: 'align', glyph: 'staeq', desc: 'Adds realignment station equations (Back = Ahead) propagated across labels, profile, and Excel.' },
@@ -81,20 +83,31 @@ const COMMANDS: CmdDef[] = [
   { id: 'RAMFIND', cmd: 'RAMFIND', label: 'Jump to Chainage', menuLabel: 'Jump to Chainage (RAMFIND)', file: 'modules/15_UserHelpers.lsp', dialog: 'ram_find_chainage', group: 'align', glyph: 'find', desc: 'Zooms directly to any typed chainage (e.g., 1+250) on Plan, Profile, or nearest Cross-Section.' },
   { id: 'RAMPROF', cmd: 'RAMPROF', label: 'Ground Profile & View', menuLabel: 'Ground Profile & View (RAMPROF)', file: 'modules/08_ProfileDesign.lsp', dialog: 'ram_ground_profile', group: 'prof', glyph: 'profile', desc: 'Draws ground profile with multi-surface overlays (Offset from EG, Constant Level, Sta/Z CSV), gridlines, PVI tangents, 1:N GRAD band, RL band, and projected structures.', simAction: (s) => ({ next: { ...s, dirty: s.dirty.filter((d) => d !== 'groundProfile') }, log: '[RAM] Ground profile drawn with overlaid surfaces, PVI tangents & RL band.' }) },
   { id: 'RAMVA', cmd: 'RAMVA', label: 'Vertical Alignment', menuLabel: 'Vertical Alignment (RAMVA)', file: 'modules/09_VerticalAlign.lsp', dialog: 'ram_valign_designer', group: 'prof', glyph: 'valign', desc: 'Designs vertical PVIs & parabolic curves with direct Radius (R -> L), Grade (%) editor, and ±0.10 m quick level nudge; cascades dirty flags.', simAction: (s) => ({ next: { ...s, pvis: Math.max(s.pvis, 3), dirty: Array.from(new Set([...s.dirty, 'xsec', 'tables'])) }, log: '[RAM] Vertical alignment updated: 3 PVIs, PVI-2 crest K=216.9 (OK).' }) },
+  { id: 'RAMPVIMOVE', cmd: 'RAMPVIMOVE', label: 'Live Move PVI', menuLabel: 'Live Move PVI (RAMPVIMOVE)', file: 'modules/09_VerticalAlign.lsp', group: 'prof', glyph: 'valign', desc: 'Pick near any PVI inside the Profile View and pick its new position; updates elevation, station, grades, bands, and cross-sections live.' },
   { id: 'RAMBAND', cmd: 'RAMBAND', label: 'Profile Data Bands', menuLabel: 'Profile Data Bands (RAMBAND)', file: 'modules/10_DataBands.lsp', dialog: 'ram_data_bands', group: 'prof', glyph: 'bands', desc: 'Configures profile data bands including Chainage, GL, DL, Cut/Fill, GRAD (1:N), Cant, and BG/MG Rail Level.' },
-  { id: 'RAMTBL', cmd: 'RAMTBL', label: 'Tables & 18-Sheet Excel', menuLabel: 'Tables & 18-Sheet Excel (RAMTBL)', file: 'modules/11_TablesReports.lsp', dialog: 'ram_tables_export', group: 'prof', glyph: 'table', desc: 'Generates LT-safe CAD tables and exports XML-escaped 18-sheet Excel workbook + RFC-4180 CSVs.' },
-  { id: 'RAMLBL', cmd: 'RAMLBL', label: 'Label Manager', menuLabel: 'Label Manager (RAMLBL)', file: 'modules/16_LabelManager.lsp', dialog: 'ram_label_manager', group: 'prof', glyph: 'label', desc: 'Unified Label Manager for Points (P/E/N/Z/D + leader), Horizontal Alignment (Stations, TS/SC/CS/ST, Curve R/Ls, ROW), Profile (PVI, 1:N & %, High/Low, Structures), and Surface spot labels. Includes All / Print Minimal / Field Survey presets and Auto-Scale.', simAction: (s) => ({ next: s, log: `[RAM] Labels updated -> Points: ${s.points || 0} | Alignment: ${s.elements > 0 ? 'Stations + Curves' : '0'} | Profile: ${s.pvis > 0 ? 'PVI + 1:N' : '0'} | Structs: ${s.structs || 0}.` }) },
+  { id: 'RAMTBL', cmd: 'RAMTBL', label: 'Tables & 21-Sheet Excel', menuLabel: 'Tables & 21-Sheet Excel (RAMTBL)', file: 'modules/11_TablesReports.lsp', dialog: 'ram_tables_export', group: 'prof', glyph: 'table', desc: 'Generates LT-safe CAD tables and exports XML-escaped 21-sheet Excel workbook (+Curve Data Table, Materials BOQ, Assemblies) + RFC-4180 CSVs.' },
+  { id: 'RAMLBL', cmd: 'RAMLBL', label: 'Labels', menuLabel: 'Labels (RAMLBL)', file: 'modules/16_LabelManager.lsp', dialog: 'ram_label_manager', group: 'prof', glyph: 'label', desc: 'Unified Labels panel with automatic collision de-overlap for Points (P/E/N/Z/D + leader), Horizontal Alignment (Stations, TS/SC/CS/ST, Curve R/Ls, ROW), Profile (PVI, 1:N & %, High/Low, Structures), and Surface spot labels. Includes All / Print Minimal / Field Survey presets and Auto-Scale.', simAction: (s) => ({ next: s, log: `[RAM] Labels updated (collision de-overlap ON) -> Points: ${s.points || 0} | Alignment: ${s.elements > 0 ? 'Stations + Curves' : '0'} | Profile: ${s.pvis > 0 ? 'PVI + 1:N' : '0'} | Structs: ${s.structs || 0}.` }) },
   { id: 'RAMINFO', cmd: 'RAMINFO', label: 'Live Point Inquiry', menuLabel: 'Live Point Inquiry (RAMINFO)', file: 'modules/15_UserHelpers.lsp', group: 'prof', glyph: 'info', desc: 'Click in Plan View to inspect Chainage, L/R Offset, exact Ground Z (ram:srf-get-elev), Design Z, Gradient (1:N), Cant & nearest structure.' },
-  { id: 'RAMXSEC', cmd: 'RAMXSEC', label: 'Cross-Sections', menuLabel: 'Cross-Sections & Layouts (RAMXSEC)', file: 'modules/12_CrossSectionSheets.lsp', dialog: 'ram_xsec_sheets', group: 'sheet', glyph: 'xsec', desc: 'Auto-ranged cross-sections with multi-assembly chainage ranges, cut/fill hatching, Prismoidal earthwork, and Materials BOQ (Ballast, Sub-ballast, Blanket, Drain Concrete, Sleepers, Rail).', simAction: (s) => ({ next: { ...s, xsec: Math.max(s.xsec, 57), dirty: s.dirty.filter((d) => d !== 'xsec') }, log: '[RAM] Generated 57 cross-sections, Prismoidal volumes & Materials BOQ.' }) },
+  { id: 'RAMXSEC', cmd: 'RAMXSEC', label: 'Cross-Sections', menuLabel: 'Cross-Sections & Layouts (RAMXSEC)', file: 'modules/12_CrossSectionSheets.lsp', dialog: 'ram_xsec_sheets', group: 'sheet', glyph: 'xsec', desc: 'Auto-ranged cross-sections with Schedule of Dimensions (SOD) clearance envelope, multi-assembly chainage ranges, cut/fill hatching, Prismoidal earthwork, and Materials BOQ (Ballast, Sub-ballast, Blanket, Drain Concrete, Sleepers, Rail).', simAction: (s) => ({ next: { ...s, xsec: Math.max(s.xsec, 57), dirty: s.dirty.filter((d) => d !== 'xsec') }, log: '[RAM] Generated 57 cross-sections (SOD envelope), Prismoidal volumes & Materials BOQ.' }) },
   { id: 'RAMSHEET', cmd: 'RAMSHEET', label: 'Plan & Profile Layouts', menuLabel: 'Plan & Profile Layouts (RAMSHEET)', file: 'modules/12_CrossSectionSheets.lsp', group: 'sheet', glyph: 'sheet', desc: 'Generates framed, rotated A1/A3 Plan & Profile layouts with Match Lines, North Arrow, Scale Bar, Title Block & Earthwork Summary box.' },
   { id: 'RAMXSHEET', cmd: 'RAMXSHEET', label: 'Cross-Section Layouts', menuLabel: 'Cross-Section Layouts (RAMXSHEET)', file: 'modules/12_CrossSectionSheets.lsp', group: 'sheet', glyph: 'xsheet', desc: 'Creates A1/A3 Cross-Section layouts synced directly to the model-space viewport grid.' },
   { id: 'RAMMASS', cmd: 'RAMMASS', label: 'Mass-Haul Diagram', menuLabel: 'Mass-Haul Diagram (RAMMASS)', file: 'modules/12_CrossSectionSheets.lsp', group: 'sheet', glyph: 'mass', desc: 'Draws cumulative Mass-Haul curve with Balance Line and Free-Haul / Overhaul summary box.' },
   { id: 'RAMPLOT', cmd: 'RAMPLOT', label: 'Batch Plot PDF Layouts', menuLabel: 'Batch Plot PDF (RAMPLOT)', file: 'modules/15_UserHelpers.lsp', group: 'sheet', glyph: 'pdf', desc: 'Exports all RAM_PP_* and RAM_XS_* layouts to paper-size-matched A1/A3 PDFs and writes RAM_Batch_Publish.dsd.' },
   { id: 'RAMLAY', cmd: 'RAMLAY', label: 'Layer Visibility Toggle', menuLabel: 'Layer Visibility Toggle (RAMLAY)', file: 'modules/15_UserHelpers.lsp', dialog: 'ram_layer_toggle', group: 'sheet', glyph: 'layers', desc: 'One-click LT-safe show/hide dialog for all 8 RAM layer groups.' },
-  { id: 'RAMSTR', cmd: 'RAMSTR', label: 'Structures & Turnouts', menuLabel: 'Structures & Turnouts (RAMSTR)', file: 'modules/13_Structures.lsp', dialog: 'ram_structures', group: 'sheet', glyph: 'struct', desc: 'Inserts attributed Bridge, Culvert, Turnout, LC, and Station blocks oriented on Plan & projected onto Profile.' },
+  { id: 'RAMSTR', cmd: 'RAMSTR', label: 'Structures & Turnouts', menuLabel: 'Structures & Turnouts (RAMSTR)', file: 'modules/13_Structures.lsp', dialog: 'ram_structures', group: 'sheet', glyph: 'struct', desc: 'Inserts attributed Bridge, Culvert, Turnout (1:8.5 / 1:12, DG T/D, LH/RH, fouling point), Trap Switch (10%/20m earth trap), Static Switch (fixed frog), LC, and Station blocks.' },
+  { id: 'RAMCROSSOVER', cmd: 'RAMCROSSOVER', label: 'Crossover Track-1/2', menuLabel: 'Crossover Track-1/2 (RAMCROSSOVER)', file: 'modules/13_Structures.lsp', group: 'align', glyph: 'track2', desc: 'Draws parametric S-curve crossover (1:8.5 or 1:12) connecting Track-1 & Track-2 at picked chainage using double-track spacing.', simAction: (s) => ({ next: s, log: '[RAM] Crossover 1:12 drawn between Track-1 and Track-2 (L=56.7m).' }) },
+  { id: 'RAMPIMOVE', cmd: 'RAMPIMOVE', label: 'Live Move PI', menuLabel: 'Live Move PI (RAMPIMOVE)', file: 'modules/05_HorizontalAlign.lsp', group: 'align', glyph: 'geom', desc: 'Pick near any PI in Plan View and pick a new point; preserves Radius / Ls In / Ls Out / transition type and rebuilds alignment & dependent outputs.', simAction: (s) => ({ next: s, log: '[RAM] Moved PI and rebuilt alignment geometry & stations.' }) },
+  { id: 'RAMLWR', cmd: 'RAMLWR', label: 'LWR & SEJ Plan', menuLabel: 'LWR & SEJ Plan (RAMLWR)', file: 'modules/18_BRTrackTools.lsp', group: 'align', glyph: 'halign', desc: 'Marks LWR Start/End boards, breathing lengths, curve exclusions (R<880m), LC/turnout conflicts, GIRJ/SEJ ref pillar check (R>=3500m), and exports LWR_Destressing_Schedule.csv.', simAction: (s) => ({ next: s, log: '[RAM] LWR/SEJ plan plotted & LWR_Destressing_Schedule.csv exported.' }) },
+  { id: 'RAMSIGNS', cmd: 'RAMSIGNS', label: 'Track Signs & Boards', menuLabel: 'Track Signs & Boards (RAMSIGNS)', file: 'modules/18_BRTrackTools.lsp', group: 'align', glyph: 'label', desc: 'Places KM/HM posts, gradient posts (1 in N), curve boards, 10m curve reference posts, whistle boards (±300m LC), check rail/wide-gauge notes, and bridge guard rail callouts.', simAction: (s) => ({ next: s, log: '[RAM] Track signs, curve boards, 10m ref posts & whistle boards placed.' }) },
+  { id: 'RAMVERSINE', cmd: 'RAMVERSINE', label: 'Versine & Field Stakes', menuLabel: 'Versine & Field Stakes (RAMVERSINE)', file: 'modules/18_BRTrackTools.lsp', group: 'prof', glyph: 'table', desc: 'Exports Versine_Table.csv (10m/20m chords) and Setting_Out_Field_Stakes.csv (50m straight / 10m curve+transition per BR Ch. 10.1.3).', simAction: (s) => ({ next: s, log: '[RAM] Exported Versine_Table.csv & Setting_Out_Field_Stakes.csv.' }) },
+  { id: 'RAMGIBR', cmd: 'RAMGIBR', label: 'GIBR Form E-1606 Pack', menuLabel: 'GIBR Form E-1606 Pack (RAMGIBR)', file: 'modules/18_BRTrackTools.lsp', group: 'sheet', glyph: 'sheet', desc: 'Exports GIBR_Form_E1606_Summary.csv and Track_Geometry_Register_T11_1.csv pre-filled with BR Table 11.1 construction/operation tolerances.', simAction: (s) => ({ next: s, log: '[RAM] Exported GIBR Form E-1606 summary & Table 11.1 Geometry Register.' }) },
+  { id: 'RAMCORR3D', cmd: 'RAMCORR3D', label: '3D Corridor Polylines', menuLabel: '3D Corridor Polylines (RAMCORR3D)', file: 'modules/18_BRTrackTools.lsp', group: 'prof', glyph: 'xsec', desc: 'Generates 4 true 3D polylines on RAM-CORR-3D: Left/Right Rails (with cant lift) and Left/Right Formation Edges.', simAction: (s) => ({ next: s, log: '[RAM] Generated 4 true 3D Corridor polylines (L/R Rail & Formation).' }) },
+  { id: 'RAMDRAIN', cmd: 'RAMDRAIN', label: 'Drainage & Sub-Grade Check', menuLabel: 'Drainage & Sub-Grade Check (RAMDRAIN)', file: 'modules/18_BRTrackTools.lsp', group: 'surv', glyph: 'spot', desc: 'Checks longitudinal 1:500 (0.20%) side-drain slope, culvert invert cover (<1.5m warning), and estimates sub-ballast (450mm) & blanket (300mm) volumes.', simAction: (s) => ({ next: s, log: '[RAM] Checked 1:500 drainage slope, culvert cover & sub-ballast/blanket volumes.' }) },
+  { id: 'RAMNOTES', cmd: 'RAMNOTES', label: 'Bilingual BR Notes Box', menuLabel: 'Bilingual BR Notes Box (RAMNOTES)', file: 'modules/18_BRTrackTools.lsp', group: 'sheet', glyph: 'table', desc: 'Places a standard English & Bengali railway drawing notes box including the typical-values disclaimer.', simAction: (s) => ({ next: s, log: '[RAM] Placed bilingual Standard Railway Notes Box.' }) },
+  { id: 'RAMTEST', cmd: 'RAMTEST', label: 'In-CAD Smoke Test', menuLabel: 'In-CAD Smoke Test (RAMTEST)', file: 'modules/18_BRTrackTools.lsp', group: 'tools', glyph: 'valid', desc: 'Runs automated in-CAD checks for state, layer creation, BR Eq. 4.2/4.4/6.1/6.4, DG MG cant, versine & rail join types.', simAction: (s) => ({ next: s, log: '[RAM] Smoke Test: 9 PASS / 0 FAIL.' }) },
   { id: 'RAMLANDXML', cmd: 'RAMLANDXML', label: 'Export LandXML 1.2', menuLabel: 'Export LandXML 1.2', file: 'core/RAM_Exchange.lsp', group: 'tools', glyph: 'xmlout', desc: 'Exports deduplicated TIN <Pnts>/<Faces>, real <Line>/<Spiral>/<Curve> geometry, and <Profile> PVIs.' },
   { id: 'RAMXMLIN', cmd: 'RAMXMLIN', label: 'Import LandXML 1.2', menuLabel: 'Import LandXML 1.2', file: 'core/RAM_Exchange.lsp', group: 'tools', glyph: 'xmlin', desc: 'Imports <P> points, <CoordGeom> horizontal segments, and <PVI>/<ParaCurve> grades.' },
-  { id: 'RAMKML', cmd: 'RAMKML', label: 'Export Google Earth KML', menuLabel: 'Export Google Earth KML', file: 'core/RAM_Exchange.lsp', group: 'tools', glyph: 'kml', desc: 'Exports centerline & structure pins using true WGS84 UTM inverse projection (or local offset fallback).' },
+  { id: 'RAMKML', cmd: 'RAMKML', label: 'Export Google Earth KML', menuLabel: 'Export Google Earth KML', file: 'core/RAM_Exchange.lsp', group: 'tools', glyph: 'kml', desc: 'Exports centerline & structure pins using BTM (Everest 1830), WGS84 UTM inverse projection, or local offset fallback.' },
   { id: 'RAMDEMO', cmd: 'RAMDEMO', label: 'Load Demo Project', menuLabel: 'Load Demo Project', file: 'modules/14_DemoLoader.lsp', group: 'tools', glyph: 'demo', desc: 'Loads instant sample corridor: 25 pts, TIN, 4 PIs (asymmetric cubic), 3 PVIs, and 3 structures.', simAction: (s) => ({ next: { points: 25, tin: 34, elements: 7, pvis: 3, structs: 3, xsec: 57, dirty: [], autoSync: s.autoSync, menuLoaded: true }, log: '[RAM] Demo corridor loaded: 25 pts, 34 TIN tris, 4 PIs, 3 PVIs, 3 structs, 57 xsec.' }) },
   { id: 'RAMAUTO', cmd: 'RAMAUTO', label: 'Auto-Sync: ON/OFF', menuLabel: 'Auto-Sync Mode (AUTO/MANUAL)', file: 'core/RAM_DynamicUpdate.lsp', group: 'tools', glyph: 'rebuild', desc: 'Toggles live dynamic cascade (AUTO) vs batched dirty flags (MANUAL). When AUTO is ON, every point, surface, PI, PVI, structure, assembly, or grip-edit automatically updates downstream layers, Track-2, Curve Table, Cant Diagram, XSec Grid, Mass-Haul, BOQ & active labels.', simAction: (s) => { const nxt = !s.autoSync; return { next: { ...s, autoSync: nxt, dirty: nxt ? [] : s.dirty }, log: `[RAM] Dynamic Auto-Sync Mode: ${nxt ? 'AUTO (live cascade ON)' : 'MANUAL (batch dirty flags)'}.` }; } },
   { id: 'RAMSYNC', cmd: 'RAMSYNC', label: 'Sync Pending', menuLabel: 'Sync Pending Updates', file: 'core/RAM_DynamicUpdate.lsp', group: 'tools', glyph: 'rebuild', desc: 'Smart incremental topological rebuild: syncs ONLY dirty modules, anchored tables/diagrams, structures & active labels inside 1-step Undo.', simAction: (s) => ({ next: { ...s, dirty: [] }, log: s.dirty.length ? `[RAM AUTO-SYNC] Synced pending: ${s.dirty.join(' ')} (1-step Undo ready).` : '[RAM] All dynamic modules are already up to date.' }) },
@@ -107,25 +120,36 @@ const COMMANDS: CmdDef[] = [
   { id: 'RAMLBLPR', cmd: 'RAMLBLPR', label: 'Apply Profile Labels', menuLabel: 'Apply Profile Labels (RAMLBLPR)', file: 'modules/16_LabelManager.lsp', group: 'prof', glyph: 'valign', desc: 'Draws PVI station/elevation/L, grade (1:N & %), high/low crest-sag & structure labels.', simAction: (s) => ({ next: s, log: `[RAM] Profile labels updated (${s.pvis} PVIs).` }) },
   { id: 'RAMLBLCLR', cmd: 'RAMLBLCLR', label: 'Clear RAM Labels', menuLabel: 'Clear RAM Labels (RAMLBLCLR)', file: 'modules/16_LabelManager.lsp', group: 'sheet', glyph: 'layers', desc: 'Clears Point, Alignment, and Surface label layers cleanly (1-step Undo safe).', simAction: (s) => ({ next: s, log: '[RAM] Cleared Point, Alignment & Surface label layers.' }) },
   { id: 'RAMVALID', cmd: 'RAMVALID', label: 'Run Validation', menuLabel: 'Run Validation', file: 'core/RAM_Validation.lsp', group: 'tools', glyph: 'valid', desc: 'Checks duplicates, TIN, overlaps, reverse-curve straight, cant/Vmax, ruling grad, grade comp, K-value & structure conflicts with Fix hints.', simAction: (s) => ({ next: s, log: s.points === 0 ? '[WARN] Survey Points: No survey points imported yet. Fix: Run RAMIMP or RAMDEMO.' : '[OK] Vertical K=216.9 >= 120.0 | [OK] Grade 0.46% <= 0.67% | [INFO] BR-01 @ 0+660 inside PVI-2.' }) },
+  { id: 'RAMBRCHECK', cmd: 'RAMBRCHECK', label: 'BR Track Compliance', menuLabel: 'BR Track Compliance (RAMBRCHECK)', file: 'core/RAM_Validation.lsp', group: 'tools', glyph: 'valid', desc: 'Prints Bangladesh Railway (BRWWM/BRLWRM) compliance report: min radius, LWR/SWR/Fish-Plated system, Eq. 4.4 transition, Dual-Gauge cant & LWR vertical curves.', simAction: (s) => ({ next: s, log: '[BR] Checked curves vs BRWWM/BRLWRM: R>=175m(BG)/110m(MG), DG Ca<=145mm, Eq.4.4 Ls, LWR R>=880m, LC ±6m joint-free.' }) },
   { id: 'RAMHELP', cmd: 'RAMHELP', label: 'Quick Help', menuLabel: 'Quick Help (RAMHELP)', file: 'modules/15_UserHelpers.lsp', dialog: 'ram_quick_help', group: 'proj', glyph: 'help', desc: 'Opens the built-in workflow guide and productivity shortcut cheat-sheet.' },
   { id: 'RAMMENU', cmd: 'RAMMENU', label: 'Reload CAD Tools Menu', menuLabel: 'Reload CAD Tools Menu/Ribbon', file: 'RAM_Loader.lsp', group: 'tools', glyph: 'menu', desc: 'Reloads CAD_Tools_RAM.cuix (with RAM_Menu.mnu fallback), ensures MENUBAR=1 & opens Ribbon.', simAction: (s) => ({ next: { ...s, menuLoaded: true }, log: "[RAM] 'CAD Tools' Menu Bar & Ribbon Tab reloaded (CADTOOLS_RAM)." }) },
 ];
 
-// 7 Manager-grouped, perfectly balanced 3-row Ribbon Panels matching tools/build_cuix.mjs
+// 9 grouped, compact 3-row Ribbon Panels matching tools/build_cuix.mjs (max 2 columns each)
 const RIBBON_PANELS: RibbonPanelDef[] = [
   {
     id: 'file',
-    title: 'File Manager',
+    title: 'File',
     large: ['RAM'],
     rows: [
-      ['RAMPROJ', 'RAMLANDXML', 'RAMDEMO'],
-      ['RAMBUILD', 'RAMXMLIN', 'RAMHELP'],
-      ['RAMVALID', 'RAMKML', 'RAMMENU'],
+      ['RAMPROJ', 'RAMAUTO'],
+      ['RAMDEMO', 'RAMSYNC'],
+      ['RAMHELP', 'RAMBUILD'],
+    ],
+  },
+  {
+    id: 'exch',
+    title: 'Data & QA',
+    large: [],
+    rows: [
+      ['RAMLANDXML', 'RAMVALID'],
+      ['RAMXMLIN', 'RAMTEST'],
+      ['RAMKML', 'RAMMENU'],
     ],
   },
   {
     id: 'point',
-    title: 'Point Manager',
+    title: 'Points',
     large: ['RAMPTS'],
     rows: [
       ['RAMIMP'],
@@ -135,43 +159,57 @@ const RIBBON_PANELS: RibbonPanelDef[] = [
   },
   {
     id: 'surf',
-    title: 'Surface Manager',
-    large: ['RAMSRF', 'RAMSPOT'],
-    rows: [],
+    title: 'Surface',
+    large: ['RAMSRF'],
+    rows: [
+      ['RAMSRFMGR'],
+      ['RAMSPOT'],
+      ['RAMDRAIN'],
+    ],
   },
   {
     id: 'align',
-    title: 'Alignment Manager',
+    title: 'Alignment',
     large: ['RAMHA'],
     rows: [
-      ['RAMGEO', 'RAMCANT'],
-      ['RAMTRACK2', 'RAMCANTDIAG'],
-      ['RAMSTAEQ', 'RAMSTR'],
+      ['RAMALNMGR', 'RAMCURVETBL'],
+      ['RAMGEO', 'RAMTRACK2'],
+      ['RAMPIMOVE', 'RAMSTAEQ'],
+    ],
+  },
+  {
+    id: 'track',
+    title: 'Track & BR',
+    large: ['RAMSTR'],
+    rows: [
+      ['RAMCANT', 'RAMLWR'],
+      ['RAMCANTDIAG', 'RAMSIGNS'],
+      ['RAMCROSSOVER', 'RAMBRCHECK'],
     ],
   },
   {
     id: 'prof',
-    title: 'Profile Manager',
+    title: 'Profile',
     large: ['RAMPROF'],
     rows: [
-      ['RAMVA'],
-      ['RAMBAND'],
-      ['RAMMASS'],
+      ['RAMVA', 'RAMMASS'],
+      ['RAMPVIMOVE', 'RAMCORR3D'],
+      ['RAMBAND', 'RAMVERSINE'],
     ],
   },
   {
     id: 'sec',
-    title: 'Section Manager',
-    large: ['RAMXSEC'],
+    title: 'Sections',
+    large: [],
     rows: [
-      ['RAMSHEET'],
-      ['RAMXSHEET'],
-      ['RAMPLOT'],
+      ['RAMXSEC', 'RAMGIBR'],
+      ['RAMSHEET', 'RAMNOTES'],
+      ['RAMXSHEET', 'RAMPLOT'],
     ],
   },
   {
     id: 'label',
-    title: 'Label Manager',
+    title: 'Labels',
     large: ['RAMLBL', 'RAMTBL'],
     rows: [
       ['RAMFIND'],
@@ -180,6 +218,11 @@ const RIBBON_PANELS: RibbonPanelDef[] = [
     ],
   },
 ];
+
+const RIBBON_BUTTON_COUNT = RIBBON_PANELS.reduce(
+  (sum, p) => sum + p.large.length + p.rows.reduce((rs, r) => rs + r.length, 0),
+  0
+);
 
 interface MenuGroupDef {
   id: string;
@@ -191,43 +234,43 @@ interface MenuGroupDef {
 const MENU_GROUPS: MenuGroupDef[] = [
   {
     id: 'file',
-    title: 'File Manager',
+    title: 'File',
     icon: 'project',
-    items: ['RAM', 'RAMPROJ', '---', 'RAMLANDXML', 'RAMXMLIN', 'RAMKML', '---', 'RAMDEMO', 'RAMAUTO', 'RAMSYNC', 'RAMREFRESH', 'RAMBUILD', 'RAMVALID', '---', 'RAMHELP', 'RAMMENU'],
+    items: ['RAM', 'RAMPROJ', '---', 'RAMLANDXML', 'RAMXMLIN', 'RAMKML', '---', 'RAMDEMO', 'RAMAUTO', 'RAMSYNC', 'RAMREFRESH', 'RAMBUILD', 'RAMVALID', 'RAMBRCHECK', 'RAMTEST', '---', 'RAMHELP', 'RAMMENU'],
   },
   {
     id: 'point',
-    title: 'Point Manager',
+    title: 'Points',
     icon: 'points',
     items: ['RAMPTS', 'RAMIMP', 'RAMEDITPT', 'RAMGRP'],
   },
   {
     id: 'surf',
-    title: 'Surface Manager',
+    title: 'Surface',
     icon: 'tin',
-    items: ['RAMSRF', 'RAMSPOT'],
+    items: ['RAMSRF', 'RAMSRFMGR', 'RAMSPOT', 'RAMDRAIN'],
   },
   {
     id: 'align',
-    title: 'Alignment Manager',
+    title: 'Alignment',
     icon: 'halign',
-    items: ['RAMHA', 'RAMCURVETBL', 'RAMGEO', 'RAMTRACK2', 'RAMSTAEQ', '---', 'RAMCANT', 'RAMCANTDIAG', 'RAMSTR', '---', 'RAMUPDALIGN'],
+    items: ['RAMHA', 'RAMALNMGR', 'RAMCURVETBL', 'RAMGEO', 'RAMPIMOVE', 'RAMTRACK2', 'RAMCROSSOVER', 'RAMSTAEQ', '---', 'RAMCANT', 'RAMCANTDIAG', 'RAMSTR', 'RAMLWR', 'RAMSIGNS', '---', 'RAMUPDALIGN'],
   },
   {
     id: 'prof',
-    title: 'Profile Manager',
+    title: 'Profile',
     icon: 'profile',
-    items: ['RAMPROF', 'RAMVA', 'RAMBAND', 'RAMMASS', '---', 'RAMUPDPROF'],
+    items: ['RAMPROF', 'RAMVA', 'RAMPVIMOVE', 'RAMBAND', 'RAMMASS', 'RAMCORR3D', 'RAMVERSINE', '---', 'RAMUPDPROF'],
   },
   {
     id: 'sec',
-    title: 'Section Manager',
+    title: 'Sections',
     icon: 'xsec',
-    items: ['RAMXSEC', 'RAMSHEET', 'RAMXSHEET', 'RAMPLOT'],
+    items: ['RAMXSEC', 'RAMSHEET', 'RAMXSHEET', 'RAMGIBR', 'RAMNOTES', 'RAMPLOT'],
   },
   {
     id: 'label',
-    title: 'Label Manager',
+    title: 'Labels',
     icon: 'label',
     items: ['RAMLBL', '---', 'RAMLBLPT', 'RAMLBLAL', 'RAMLBLPR', 'RAMLBLCLR', '---', 'RAMTBL', '---', 'RAMFIND', 'RAMINFO', 'RAMLAY'],
   },
@@ -257,8 +300,8 @@ export const CadUiSimulator: React.FC<CadUiSimulatorProps> = ({
   const [selectedCmd, setSelectedCmd] = useState<CmdDef>(cmdMap.get('RAMLBL')!);
   const [cmdInput, setCmdInput] = useState('');
   const [logs, setLogs] = useState<string[]>([
-    'Railway Alignment Master v1.0 loaded successfully. Developer: Mosaddaq',
-    'Menu/Tab  : CAD Tools (7 Manager drop-down menus, 46 commands / 36 Ribbon icons)',
+    'Alignment Master v1.0 loaded successfully. Developer: Mosaddaq',
+    `Menu/Tab  : CAD Tools (${MENU_GROUPS.length} drop-down menus, ${COMMANDS.length} commands / ${RIBBON_BUTTON_COUNT} Ribbon buttons)`,
     'Tip: Use Search or click "CAD Tools" (Esc to close, ↑/↓ arrows to switch groups).',
   ]);
 
@@ -318,7 +361,7 @@ export const CadUiSimulator: React.FC<CadUiSimulatorProps> = ({
     if (sim.pvis === 0) return { text: 'Step 4: Profile ready → Next: Design Vertical PVIs (RAMVA).', cmd: 'RAMVA' };
     if (sim.xsec === 0) return { text: 'Step 5: Profile designed → Next: Generate Cross-Sections (RAMXSEC).', cmd: 'RAMXSEC' };
     if (sim.dirty.length > 0) return { text: 'Pending edits detected → Next: Click Rebuild All to sync drawings.', cmd: 'RAMBUILD' };
-    return { text: 'Project ready → Next: Label Manager, Validate, 18-Sheet Excel, or Batch PDF.', cmd: 'RAMVALID' };
+    return { text: 'Project ready → Next: Labels, Validate, 21-Sheet Excel, or Batch PDF.', cmd: 'RAMVALID' };
   }, [sim]);
 
   const runCommand = (idOrCmd: string) => {
@@ -372,7 +415,7 @@ export const CadUiSimulator: React.FC<CadUiSimulatorProps> = ({
             </span>
           </div>
           <span className="text-[10px] font-mono text-emerald-400 shrink-0">
-            CADTOOLS_RAM · 46 Menu / 36 Ribbon
+            CADTOOLS_RAM · {COMMANDS.length} Menu / {RIBBON_BUTTON_COUNT} Ribbon
           </span>
         </div>
 
@@ -411,7 +454,7 @@ export const CadUiSimulator: React.FC<CadUiSimulatorProps> = ({
                     setSearchQuery('');
                   }
                 }}
-                placeholder="Search 46 commands..."
+                placeholder={`Search ${COMMANDS.length} commands...`}
                 className="w-full h-6 pl-7 pr-6 bg-white border border-slate-300 rounded text-[11px] text-slate-800 focus:outline-none focus:border-[#0078d4]"
               />
               {searchQuery && (
@@ -450,11 +493,11 @@ export const CadUiSimulator: React.FC<CadUiSimulatorProps> = ({
             </div>
           </div>
 
-          {/* Grouped Cascading Pull-Down Menu Overlay (7 Manager Drop-Down Menus) */}
+          {/* Grouped Cascading Pull-Down Menu Overlay (7 Drop-Down Menus) */}
           {menuOpen && (
             <div className="relative z-30">
               <div className="absolute left-2 sm:left-32 top-0 flex flex-col sm:flex-row items-start max-w-[calc(100%-1rem)] text-[11px] text-slate-900">
-                {/* Root 7 Manager Groups */}
+                {/* Root 7 Groups */}
                 <div className="w-56 bg-[#f9fafb] border border-slate-400 shadow-xl py-1">
                   {MENU_GROUPS.map((grp) => {
                     const active = activeMenuGrp === grp.id;
@@ -535,9 +578,16 @@ export const CadUiSimulator: React.FC<CadUiSimulatorProps> = ({
         <div className="bg-[#f5f6f8] border-b border-slate-300 overflow-x-auto">
           <div className="inline-flex items-stretch min-w-full">
             {RIBBON_PANELS.map((panel, pIdx) => {
-              const colCount = panel.rows.length > 0 ? panel.rows[0].length : 0;
+              const colCount = panel.rows.length > 0 ? Math.max(...panel.rows.map((r) => r.length)) : 0;
+              const rowCount = panel.rows.length;
               const gridColsClass =
-                colCount === 3 ? 'grid-cols-3' : colCount === 2 ? 'grid-cols-2' : 'grid-cols-1';
+                colCount >= 4
+                  ? 'grid-cols-4'
+                  : colCount === 3
+                  ? 'grid-cols-3'
+                  : colCount === 2
+                  ? 'grid-cols-2'
+                  : 'grid-cols-1';
               return (
                 <div
                   key={panel.id}
@@ -575,15 +625,19 @@ export const CadUiSimulator: React.FC<CadUiSimulatorProps> = ({
 
                     {colCount > 0 && (
                       <>
-                        {/* Subtle vertical separator between Large buttons and Small 3-row grid */}
-                        <div className="w-px h-[74px] bg-slate-200 self-center mx-0.5 shrink-0" />
+                        {/* Subtle vertical separator only when both Large buttons and Small grid exist */}
+                        {panel.large.length > 0 && (
+                          <div className="w-px h-[74px] bg-slate-200 self-center mx-0.5 shrink-0" />
+                        )}
 
-                        {/* Strictly Aligned 3-Row × N-Column Grid (identical column width + row height) */}
+                        {/* Strictly Aligned 3-Row × N-Column Grid (column-major, mirroring CUIX RibbonRowPanels) */}
                         <div
-                          className={`grid grid-rows-3 ${gridColsClass} gap-x-1 gap-y-[2px] h-[82px] items-center`}
+                          className={`grid grid-flow-col grid-rows-3 ${gridColsClass} gap-x-1 gap-y-[2px] h-[82px] items-center`}
                         >
-                          {panel.rows.flatMap((row) =>
-                            row.map((id) => {
+                          {Array.from({ length: colCount }, (_, cIdx) =>
+                            Array.from({ length: rowCount }, (_, rIdx) => {
+                              const id = panel.rows[rIdx]?.[cIdx];
+                              if (!id) return <div key={`empty-${cIdx}-${rIdx}`} className="h-[26px]" />;
                               const c = cmdMap.get(id)!;
                               const isSel = selectedCmd.id === c.id;
                               return (
@@ -626,7 +680,7 @@ export const CadUiSimulator: React.FC<CadUiSimulatorProps> = ({
           {/* Interactive Mirror of dcl/RAM_Main.dcl */}
           <div className="bg-[#f0f0f0] text-slate-900 rounded border border-slate-500 shadow-xl overflow-hidden text-xs">
             <div className="px-3 py-1.5 bg-white border-b border-slate-300 flex items-center justify-between font-semibold text-[11px]">
-              <span>Railway Alignment Master v1.0 - Developer: Mosaddaq</span>
+              <span>Alignment Master v1.0 - Developer: Mosaddaq</span>
               <span className="font-mono text-slate-500">Command: RAM / RM</span>
             </div>
 
@@ -673,14 +727,14 @@ export const CadUiSimulator: React.FC<CadUiSimulatorProps> = ({
                 </div>
               </fieldset>
 
-              {/* Unified 7 Manager Groups mirroring RAM_Main.dcl */}
+              {/* Unified 7 Groups mirroring RAM_Main.dcl */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 <div className="space-y-2">
                   {[
-                    { title: 'File Manager', ids: ['RAMPROJ'] },
-                    { title: 'Point Manager', ids: ['RAMIMP', 'RAMGRP'] },
-                    { title: 'Surface Manager', ids: ['RAMSRF'] },
-                    { title: 'Alignment Manager', ids: ['RAMHA', 'RAMGEO', 'RAMCANT', 'RAMSTR'] },
+                    { title: 'File', ids: ['RAMPROJ'] },
+                    { title: 'Points', ids: ['RAMIMP', 'RAMGRP'] },
+                    { title: 'Surface', ids: ['RAMSRF'] },
+                    { title: 'Alignment', ids: ['RAMHA', 'RAMGEO', 'RAMCANT', 'RAMSTR'] },
                   ].map((box) => (
                     <fieldset key={box.title} className="border border-slate-300 rounded p-1.5 space-y-1">
                       <legend className="px-1 text-[10.5px] font-semibold text-slate-700">{box.title}</legend>
@@ -709,9 +763,9 @@ export const CadUiSimulator: React.FC<CadUiSimulatorProps> = ({
 
                 <div className="space-y-2">
                   {[
-                    { title: 'Profile Manager', ids: ['RAMPROF', 'RAMVA', 'RAMBAND'] },
-                    { title: 'Section Manager', ids: ['RAMXSEC'] },
-                    { title: 'Label Manager', ids: ['RAMLBL', 'RAMTBL'] },
+                    { title: 'Profile', ids: ['RAMPROF', 'RAMVA', 'RAMBAND'] },
+                    { title: 'Sections', ids: ['RAMXSEC'] },
+                    { title: 'Labels', ids: ['RAMLBL', 'RAMTBL'] },
                   ].map((box) => (
                     <fieldset key={box.title} className="border border-slate-300 rounded p-1.5 space-y-1">
                       <legend className="px-1 text-[10.5px] font-semibold text-slate-700">{box.title}</legend>
@@ -816,7 +870,7 @@ export const CadUiSimulator: React.FC<CadUiSimulatorProps> = ({
 
             <p className="text-xs text-slate-300 leading-relaxed">{selectedCmd.desc}</p>
 
-            {/* Quick Presets Preview when Label Manager (RAMLBL) is active */}
+            {/* Quick Presets Preview when Labels (RAMLBL) is active */}
             {selectedCmd.id === 'RAMLBL' && (
               <div className="rounded border border-slate-700 bg-slate-800/80 p-2.5 space-y-2">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-300">

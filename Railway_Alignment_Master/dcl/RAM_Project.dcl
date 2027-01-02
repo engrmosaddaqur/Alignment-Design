@@ -1,7 +1,7 @@
-// RAM_Project.dcl - Module 01: Project Manager (v1.0 Universal UI)
+// RAM_Project.dcl - Module 01: Project (v1.0 Universal UI)
 
 ram_project_manager : dialog {
-  label = "Module 01 - Project Manager & Design Standards";
+  label = "Module 01 - Project & Design Standards";
 
   : boxed_column {
     label = "Project Information";

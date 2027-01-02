@@ -1,5 +1,5 @@
 ;;; ===========================================================================
-;;; 16_LabelManager.lsp - Label Manager (RAMLBL) v1.0
+;;; 16_LabelManager.lsp - Labels (RAMLBL) v1.0
 ;;; Unified information display & label styling across:
 ;;;   - Survey Points (P / E / N / Z / D + Leader tick)
 ;;;   - Horizontal Alignment (Stations, TS/SC/CS/ST, Curve Data, ROW)
@@ -66,9 +66,30 @@
   T
 )
 
-(defun ram:lbl-draw-points ( ht prec / pts cnt x y z pid desc lines ly offX offY )
+;; Collision de-overlap helper: bumps label anchor along (dirX, dirY) when within minDist
+(defun ram:lbl-deoverlap-offset (pt placed ht dirX dirY / cur minDist tries hit )
+  (setq cur pt minDist (* 2.8 ht) tries 0)
+  (while (< tries 8)
+    (setq hit nil)
+    (foreach p placed
+      (if (< (ram:dist2d cur p) minDist)
+        (setq hit T)
+      )
+    )
+    (if hit
+      (progn
+        (setq cur (list (+ (car cur) (* dirX ht 1.45)) (+ (cadr cur) (* dirY ht 1.45)) 0.0))
+        (setq tries (1+ tries))
+      )
+      (setq tries 99)
+    )
+  )
+  cur
+)
+
+(defun ram:lbl-draw-points ( ht prec / pts cnt x y z pid desc lines ly offX offY anchor placed )
   (setq pts (ram:get 'points 'list))
-  (setq cnt 0)
+  (setq cnt 0 placed '())
   (ram:ensure-layer "RAM-PT-LABEL" 7 "CONTINUOUS" 13)
   (ram:clear-layer "RAM-PT-LABEL")
   (foreach pt pts
@@ -86,15 +107,17 @@
     (if lines
       (progn
         (setq offX (* 1.4 ht) offY (* 1.2 ht))
+        (setq anchor (ram:lbl-deoverlap-offset (list (+ x offX) (+ y offY) 0.0) placed ht 0.0 1.35))
+        (setq placed (cons anchor placed))
         (if (ram:lbl-get 'ptLead)
           (progn
-            (ram:draw-line (list x y 0.0) (list (+ x offX) (+ y offY) 0.0) "RAM-PT-LABEL")
-            (ram:draw-line (list (+ x offX) (+ y offY) 0.0) (list (+ x offX (* 4.0 ht)) (+ y offY) 0.0) "RAM-PT-LABEL")
+            (ram:draw-line (list x y 0.0) anchor "RAM-PT-LABEL")
+            (ram:draw-line anchor (list (+ (car anchor) (* 4.0 ht)) (cadr anchor) 0.0) "RAM-PT-LABEL")
           )
         )
-        (setq ly (+ y offY (* 0.35 ht)))
+        (setq ly (+ (cadr anchor) (* 0.35 ht)))
         (foreach ln lines
-          (ram:draw-text (list (+ x offX (* 0.25 ht)) ly 0.0) ln ht "RAM-PT-LABEL" 0.0 0 0)
+          (ram:draw-text (list (+ (car anchor) (* 0.25 ht)) ly 0.0) ln ht "RAM-PT-LABEL" 0.0 0 0)
           (setq ly (- ly (* 1.32 ht)))
         )
         (setq cnt (1+ cnt))
@@ -105,14 +128,14 @@
 )
 
 (defun ram:lbl-draw-alignment ( ht prec / elems pis step s0 sEnd sta pt az nx ny
-                                          rowOff cnt elTag elType rVal lsIn lsOut )
+                                          rowOff cnt elTag elType rVal lsIn lsOut placed lblPt )
   (setq elems (ram:get 'halign 'elements))
   (setq pis   (ram:get 'halign 'pis))
   (setq step  (ram:lbl-get 'staStep))
   (if (or (not step) (<= step 0.0)) (setq step 50.0))
   (setq rowOff (ram:get 'project 'rowOffset))
   (if (or (not rowOff) (<= rowOff 0.0)) (setq rowOff 15.0))
-  (setq cnt 0)
+  (setq cnt 0 placed '())
   (ram:ensure-layer "RAM-HAL-LBL" 2 "CONTINUOUS" 15)
   (ram:clear-layer "RAM-HAL-LBL")
 
@@ -136,8 +159,12 @@
                   (list (+ (car pt) (* nx ht 0.9))  (+ (cadr pt) (* ny ht 0.9))  0.0)
                   "RAM-HAL-LBL"
                 )
+                (setq lblPt (ram:lbl-deoverlap-offset
+                              (list (+ (car pt) (* nx ht 1.4)) (+ (cadr pt) (* ny ht 1.4)) 0.0)
+                              placed ht nx ny))
+                (setq placed (cons lblPt placed))
                 (ram:draw-text
-                  (list (+ (car pt) (* nx ht 1.4)) (+ (cadr pt) (* ny ht 1.4)) 0.0)
+                  lblPt
                   (strcat "STA " (ram:fmt-chainage-eq sta (min 2 prec)))
                   (* 0.92 ht) "RAM-HAL-LBL" (+ az (/ pi 2.0)) 0 1
                 )
@@ -163,7 +190,7 @@
         )
       )
 
-      ;; 2. Geometry transition point labels (TS / SC / CS / ST)
+      ;; 2. Geometry transition point labels (TS / SC / CS / ST) with collision de-overlap
       (if (ram:lbl-get 'alGeom)
         (foreach el elems
           (setq elType (strcase (ram:safe-str (nth 1 el))))
@@ -180,8 +207,12 @@
           (if (and pt az)
             (progn
               (setq nx (- (sin az)) ny (cos az))
+              (setq lblPt (ram:lbl-deoverlap-offset
+                            (list (- (car pt) (* nx ht 2.2)) (- (cadr pt) (* ny ht 2.2)) 0.0)
+                            placed ht (- nx) (- ny)))
+              (setq placed (cons lblPt placed))
               (ram:draw-text
-                (list (- (car pt) (* nx ht 2.2)) (- (cadr pt) (* ny ht 2.2)) 0.0)
+                lblPt
                 (strcat elTag " " (ram:fmt-chainage-eq (nth 2 el) (min 2 prec)))
                 (* 0.85 ht) "RAM-HAL-LBL" (+ az (/ pi 2.0)) 2 1
               )

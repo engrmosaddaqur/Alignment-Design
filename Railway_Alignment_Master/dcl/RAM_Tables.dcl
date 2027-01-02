@@ -1,7 +1,7 @@
-// RAM_Tables.dcl - Engineering Tables & 18-Sheet Excel/CSV Export (v1.0)
+// RAM_Tables.dcl - Engineering Tables & 21-Sheet Excel/CSV Export (v1.0)
 
 ram_tables_export : dialog {
-  label = "Module 11 - Engineering Tables & 18-Sheet Excel Export";
+  label = "Module 11 - Engineering Tables & 21-Sheet Excel Export";
 
   : boxed_column {
     label = "Select Table Type";
@@ -11,7 +11,7 @@ ram_tables_export : dialog {
   : row {
     : button { key = "btn_acad";    label = "Insert Table"; }
     : button { key = "btn_csv";     label = "CSV"; }
-    : button { key = "btn_excel";   label = "18-Sheet Excel"; is_default = true; }
+    : button { key = "btn_excel";   label = "21-Sheet Excel"; is_default = true; }
     : button { key = "btn_xlsx";    label = ".xlsx Bridge"; }
     : button { key = "btn_landxml"; label = "LandXML"; }
     : button { key = "btn_kml";     label = "KML"; }

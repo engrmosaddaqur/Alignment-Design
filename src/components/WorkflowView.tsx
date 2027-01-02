@@ -128,7 +128,7 @@ export const WorkflowView: React.FC<WorkflowViewProps> = ({ files, onOpenFile })
       <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">18-Sheet Excel Workbook Structure</h2>
+            <h2 className="text-base font-semibold text-slate-900">21-Sheet Excel Workbook Structure</h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Native SpreadsheetML XML export from <span className="font-mono">core/RAM_Export.lsp</span> + optional Windows <span className="font-mono">.xlsx</span> converter bridge.
             </p>

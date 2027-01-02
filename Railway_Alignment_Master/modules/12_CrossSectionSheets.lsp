@@ -234,31 +234,43 @@
     )
   )
   (setq totSlp (if (> totLen 0.0) (fix (+ (/ totLen slpSp) 0.5)) 0))
+  (setq railCount (if (ram:is-dual-gauge-p (ram:get 'project 'gaugeMode)) 3 2))
+  (setq railLenM  (* (float railCount) totLen))
+  (setq railWtT   (/ (* railLenM (ram:br-std 'rail60E1KgPerM 60.21)) 1000.0))
+  (setq nClips    (* totSlp 2 railCount))
+  (setq nLiners   (* totSlp 2 railCount))
+  (setq nPads     (* totSlp railCount))
   (ram:set 'xsec 'sections (reverse sections))
   (ram:set 'xsec 'volumes (reverse vols))
   (ram:set 'xsec 'materials
     (list
-      (cons 'length        totLen)
-      (cons 'cutAdj        totCut)
-      (cons 'fillAdj       totFill)
-      (cons 'ballastM3     totBal)
-      (cons 'subBallastM3  totSub)
-      (cons 'blanketM3     totBlk)
-      (cons 'drainConcM3   totConc)
-      (cons 'sleepers      totSlp)
-      (cons 'railLengthM   (* 2.0 totLen))
-      (cons 'assembliesUsed (length (ram:get 'xsec 'assemblies)))
+      (cons 'length           totLen)
+      (cons 'cutAdj           totCut)
+      (cons 'fillAdj          totFill)
+      (cons 'ballastM3        totBal)
+      (cons 'subBallastM3     totSub)
+      (cons 'blanketM3        totBlk)
+      (cons 'drainConcM3      totConc)
+      (cons 'sleepers         totSlp)
+      (cons 'railCount        railCount)
+      (cons 'railLengthM      railLenM)
+      (cons 'railWeightT      railWtT)
+      (cons 'elasticClips     nClips)
+      (cons 'insulatingLiners nLiners)
+      (cons 'rubberPads       nPads)
+      (cons 'assembliesUsed   (length (ram:get 'xsec 'assemblies)))
     )
   )
   (ram:clear-dirty 'xsec)
   (princ (strcat "\n[RAM] Computed " (itoa (length sections)) " sections (" method
                  ") | Cut=" (rtos totCut 2 1) " m3 | Fill=" (rtos totFill 2 1)
-                 " m3 | Ballast=" (rtos totBal 2 1) " m3 | Sleepers=" (itoa totSlp) "."))
+                 " m3 | Ballast=" (rtos totBal 2 1) " m3 | Sleepers=" (itoa totSlp)
+                 " | 60E1=" (rtos railWtT 2 2) " t (" (itoa railCount) " rails)."))
   (reverse sections)
 )
 
 ;; Render Material Quantity & BOQ Table at given anchor on RAM-XSEC-BOQ
-(defun ram:xsec-render-boq (pt / mats ht rowH w1 w2 x0 y0 rows r )
+(defun ram:xsec-render-boq (pt / mats ht rowH w1 w2 x0 y0 rows r rCnt )
   (if (not (ram:get 'xsec 'materials)) (ram:xsec-compute-all))
   (setq mats (ram:get 'xsec 'materials))
   (if (and mats pt)
@@ -267,8 +279,9 @@
       (ram:clear-layer "RAM-XSEC-BOQ")
       (setq ht   (ram:text-ht 2.0))
       (setq rowH (* ht 2.6))
-      (setq w1   (* ht 24.0) w2 (* ht 16.0))
+      (setq w1   (* ht 25.0) w2 (* ht 16.0))
       (setq x0 (car pt) y0 (cadr pt))
+      (setq rCnt (if (cdr (assoc 'railCount mats)) (cdr (assoc 'railCount mats)) 2))
       (setq rows
         (list
           (list "MATERIAL / ITEM" "QUANTITY")
@@ -279,12 +292,16 @@
           (list "Sub-ballast Layer" (strcat (rtos (cdr (assoc 'subBallastM3 mats)) 2 1) " m3"))
           (list "Blanket Layer" (strcat (rtos (cdr (assoc 'blanketM3 mats)) 2 1) " m3"))
           (list "Side Drain Concrete (Cut)" (strcat (rtos (cdr (assoc 'drainConcM3 mats)) 2 1) " m3"))
-          (list "Sleepers (Est.)" (strcat (itoa (cdr (assoc 'sleepers mats))) " nos"))
-          (list "Rail Length (2 x CL)" (strcat (rtos (cdr (assoc 'railLengthM mats)) 2 1) " m"))
+          (list "PSC Sleepers (Est.)" (strcat (itoa (cdr (assoc 'sleepers mats))) " nos"))
+          (list (strcat "Rail Length (" (itoa rCnt) " x CL)") (strcat (rtos (cdr (assoc 'railLengthM mats)) 2 1) " m"))
+          (list "60E1 Rail Mass (60.21 kg/m)" (strcat (rtos (if (cdr (assoc 'railWeightT mats)) (cdr (assoc 'railWeightT mats)) 0.0) 2 2) " t"))
+          (list "Elastic Rail Clips (ERC)" (strcat (itoa (if (cdr (assoc 'elasticClips mats)) (cdr (assoc 'elasticClips mats)) 0)) " nos"))
+          (list "Insulating Liners (6/8/10mm)" (strcat (itoa (if (cdr (assoc 'insulatingLiners mats)) (cdr (assoc 'insulatingLiners mats)) 0)) " nos"))
+          (list "Grooved Rubber Pads" (strcat (itoa (if (cdr (assoc 'rubberPads mats)) (cdr (assoc 'rubberPads mats)) 0)) " nos"))
         )
       )
       (ram:draw-text (list x0 (+ y0 (* rowH 0.5)) 0.0)
-                     "EARTHWORK & STRUCTURAL MATERIAL QUANTITIES (BOQ)"
+                     "EARTHWORK & SUPERSTRUCTURE MATERIAL QUANTITIES (BOQ)"
                      (* 1.15 ht) "RAM-XSEC-BOQ" 0.0 0 0)
       (setq r 0)
       (foreach row rows
@@ -357,15 +374,18 @@
 ;; ballast prism, drains, interpolated daylight catch slopes, and cant tilt)
 (defun ram:xsec-render-grid (origin / sections cols idx row col x0 y0 dx dy halfW fw halfF
                               balT balTop drainW drainD gl dl gPts lC rC lCZ rCZ
-                              cantMm tiltHalf propPts balPts dPts offTick zTick zMin zMax tickStep tickHt envPts envEnt gp )
+                              cantMm tiltHalf propPts balPts dPts offTick zTick zMin zMax tickStep tickHt envPts envEnt gp
+                              gMode sodHalfW sodH sodBaseY sodPts )
   (if origin
     (progn
       (ram:create-project-layers)
+      (ram:ensure-layer "RAM-XSEC-SOD" 6 "DASHED" 18)
       (ram:clear-layer "RAM-XSEC-GL")
       (ram:clear-layer "RAM-XSEC-PROP")
       (ram:clear-layer "RAM-XSEC-BALLAST")
       (ram:clear-layer "RAM-XSEC-DRAIN")
       (ram:clear-layer "RAM-XSEC-GRID")
+      (ram:clear-layer "RAM-XSEC-SOD")
 
       (setq sections (ram:get 'xsec 'sections))
       (if (= (length sections) 0) (setq sections (ram:xsec-compute-all)))
@@ -485,6 +505,24 @@
         )
         (ram:draw-lwpoly balPts "RAM-XSEC-BALLAST" nil)
 
+        ;; Schedule of Dimensions (SOD) clearance envelope centered above rail top
+        (setq gMode    (ram:safe-str (ram:get 'project 'gaugeMode)))
+        (setq sodHalfW (cond ((= gMode "MG") 1.675) ((= gMode "SG") 1.900) (T 2.135)))
+        (setq sodH     (cond ((= gMode "MG") 4.10)  ((= gMode "SG") 4.65)  (T 5.05)))
+        (setq sodBaseY (+ y0 (- dl gl) balT))
+        (setq sodPts
+          (list
+            (list (- x0 sodHalfW) (- sodBaseY tiltHalf))
+            (list (- x0 sodHalfW) (+ sodBaseY sodH (- tiltHalf)))
+            (list (+ x0 sodHalfW) (+ sodBaseY sodH tiltHalf))
+            (list (+ x0 sodHalfW) (+ sodBaseY tiltHalf))
+          )
+        )
+        (ram:draw-lwpoly sodPts "RAM-XSEC-SOD" T)
+        (ram:draw-text (list x0 (+ sodBaseY sodH 0.35) 0.0)
+                       (strcat "SOD " (if (= gMode "") "BG" gMode))
+                       (* tickHt 0.85) "RAM-XSEC-SOD" 0.0 1 0)
+
         (ram:draw-text
           (list x0 (+ y0 zMin -3.6) 0.0)
           (strcat "STA " (ram:fmt-chainage-eq (nth 0 sec) 2)
@@ -494,7 +532,7 @@
         )
         (setq idx (1+ idx))
       )
-      (princ (strcat "\n[RAM] Drawn " (itoa (length sections)) " cross-sections (auto-ranged axes, hatch, ballast, drains, cant tilt)."))
+      (princ (strcat "\n[RAM] Drawn " (itoa (length sections)) " cross-sections (auto-ranged axes, hatch, ballast, SOD envelope, drains, cant tilt)."))
     )
   )
 )

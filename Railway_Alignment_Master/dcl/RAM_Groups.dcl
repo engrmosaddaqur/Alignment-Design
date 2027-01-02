@@ -1,7 +1,7 @@
-// RAM_Groups.dcl - Module 03: Point Group Manager
+// RAM_Groups.dcl - Module 03: Point Groups
 
 ram_point_groups : dialog {
-  label = "Module 03 - Point Group Manager";
+  label = "Module 03 - Point Groups";
 
   : row {
     : boxed_column {

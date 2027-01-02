@@ -1,11 +1,11 @@
 // ===========================================================================
-// RAM_Labels.dcl - Label Manager Dialog (v1.0)
+// RAM_Labels.dcl - Labels Dialog (v1.0)
 // Controls display of labels for Points, Surface, Alignment, Profile,
 // Structures & Layer Visibility (AutoCAD LT-safe).
 // ===========================================================================
 
 ram_label_manager : dialog {
-  label = "Label Manager - RAMLBL";
+  label = "Labels - RAMLBL";
 
   : boxed_row {
     label = "Quick Presets (1-Click)";

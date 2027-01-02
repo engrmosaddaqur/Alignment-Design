@@ -126,6 +126,112 @@
   )
 )
 
+;; ---------------------------------------------------------------------------
+;; Exact Clothoid (Euler Spiral) Transition Engine (Fresnel Power Series)
+;; Parameter A^2 = R * Ls; deflection theta(s) = s^2 / (2 * R * Ls)
+;; ---------------------------------------------------------------------------
+(defun ram:clothoid-fresnel (s R Ls / th th2 th3 th4 x y )
+  (if (or (<= R 1e-3) (<= Ls 1e-3) (<= s 0.0))
+    '(0.0 0.0 0.0)
+    (progn
+      (setq th  (/ (* s s) (* 2.0 R Ls)))
+      (setq th2 (* th th))
+      (setq th3 (* th2 th))
+      (setq th4 (* th2 th2))
+      ;; 5-term Fresnel series: exact to sub-millimetre for railway spirals
+      (setq x (* s (+ 1.0
+                      (- (/ th2 10.0))
+                      (/ th4 216.0)
+                      (- (/ (* th4 th2) 9360.0)))))
+      (setq y (* s th (+ (/ 1.0 3.0)
+                         (- (/ th2 42.0))
+                         (/ th4 1320.0)
+                         (- (/ (* th4 th2) 75600.0)))))
+      (list x y th)
+    )
+  )
+)
+
+(defun ram:clothoid-asym (R LsIn LsOut deltaRad /
+                          f1 f2 th1 th2 X1 Y1 s1 k1 X2 Y2 s2 k2
+                          halfD sinD tanHalfD T1 T2 deltaC Lc valid )
+  (setq LsIn  (max 0.0 (float LsIn)))
+  (setq LsOut (max 0.0 (float LsOut)))
+  (cond
+    ((or (not R) (<= R 1e-3) (<= deltaRad 1e-4))
+     (list
+       (cons 'th1 0.0) (cons 'th2 0.0)
+       (cons 'X1 0.0) (cons 'Y1 0.0) (cons 's1 0.0) (cons 'k1 0.0)
+       (cons 'X2 0.0) (cons 'Y2 0.0) (cons 's2 0.0) (cons 'k2 0.0)
+       (cons 'T1 0.0) (cons 'T2 0.0)
+       (cons 'deltaC 0.0) (cons 'Lc 0.0) (cons 'valid nil)
+     )
+    )
+    (T
+     (if (> LsIn 0.0)
+       (progn
+         (setq f1  (ram:clothoid-fresnel LsIn R LsIn))
+         (setq X1  (nth 0 f1) Y1 (nth 1 f1) th1 (nth 2 f1))
+         (setq s1  (- Y1 (* R (- 1.0 (cos th1)))))
+         (setq k1  (- X1 (* R (sin th1))))
+       )
+       (setq X1 0.0 Y1 0.0 th1 0.0 s1 0.0 k1 0.0)
+     )
+     (if (> LsOut 0.0)
+       (progn
+         (setq f2  (ram:clothoid-fresnel LsOut R LsOut))
+         (setq X2  (nth 0 f2) Y2 (nth 1 f2) th2 (nth 2 f2))
+         (setq s2  (- Y2 (* R (- 1.0 (cos th2)))))
+         (setq k2  (- X2 (* R (sin th2))))
+       )
+       (setq X2 0.0 Y2 0.0 th2 0.0 s2 0.0 k2 0.0)
+     )
+
+     (setq halfD (min (/ deltaRad 2.0) (- (/ pi 2.0) 1e-4)))
+     (setq sinD (sin deltaRad))
+     (setq tanHalfD (/ (sin halfD) (cos halfD)))
+     (if (> sinD 1e-6)
+       (progn
+         (setq T1 (+ k1 (* (+ R s1) tanHalfD) (/ (- s2 s1) sinD)))
+         (setq T2 (+ k2 (* (+ R s2) tanHalfD) (/ (- s1 s2) sinD)))
+       )
+       (progn
+         (setq T1 (+ k1 (* (+ R s1) tanHalfD)))
+         (setq T2 (+ k2 (* (+ R s2) tanHalfD)))
+       )
+     )
+     (setq deltaC (- deltaRad th1 th2))
+     (setq Lc (if (> deltaC 0.0) (* R deltaC) 0.0))
+     (setq valid (and (>= deltaC 0.0) (>= T1 0.0) (>= T2 0.0)))
+     (list
+       (cons 'th1 th1) (cons 'th2 th2)
+       (cons 'X1 X1) (cons 'Y1 Y1) (cons 's1 s1) (cons 'k1 k1)
+       (cons 'X2 X2) (cons 'Y2 Y2) (cons 's2 s2) (cons 'k2 k2)
+       (cons 'T1 T1) (cons 'T2 T2)
+       (cons 'deltaC deltaC) (cons 'Lc Lc) (cons 'valid valid)
+     )
+    )
+  )
+)
+
+;; Sample exact Clothoid (Euler Spiral) points along arc-length s in [0..Ls]
+(defun ram:sample-clothoid (startPt uTan R Ls dir segs / uPerp i s xy pts )
+  (if (or (<= R 1e-3) (<= Ls 1e-3))
+    (list startPt)
+    (progn
+      (setq uPerp (ram:perp-vec uTan dir))
+      (setq pts '() i 0)
+      (while (<= i segs)
+        (setq s (* Ls (/ (float i) (float segs))))
+        (setq xy (ram:clothoid-fresnel s R Ls))
+        (setq pts (cons (ram:pt-add (ram:pt-add startPt uTan (nth 0 xy)) uPerp (nth 1 xy)) pts))
+        (setq i (1+ i))
+      )
+      (reverse pts)
+    )
+  )
+)
+
 (defun ram:sample-arc (center R ang1 ang2 dir segs / sweep i a pts )
   (setq sweep (ram:norm-angle (- ang2 ang1)))
   (if (and (> dir 0) (< sweep 0.0)) (setq sweep (+ sweep (* 2.0 pi))))
@@ -343,6 +449,81 @@
       (* rate D)
     )
   )
+)
+
+;; ---------------------------------------------------------------------------
+;; Bangladesh Railway (BRWWM 2013 / BRLWRM 2013) Track Design Formulas
+;; Ref: Conventional Railway Track Construction Guide Book (Md. Mosaddaqur)
+;; ---------------------------------------------------------------------------
+
+;; Eq. 4.4: Desirable transition length (m) = max(0.008*Ca*Vm, 0.008*Cd*Vm, 0.72*Ca)
+;; rounded up to the next convenient 5 m increment.
+(defun ram:br-recommended-ls (Ca Cd Vm / l1 l2 l3 raw )
+  (setq l1 (* 0.008 (max 0.0 Ca) (max 0.0 Vm)))
+  (setq l2 (* 0.008 (max 0.0 Cd) (max 0.0 Vm)))
+  (setq l3 (* 0.72  (max 0.0 Ca)))
+  (setq raw (max l1 l2 l3))
+  (if (<= raw 0.0)
+    0.0
+    (* 5.0 (float (if (= raw (* 5.0 (float (fix (/ raw 5.0)))))
+                    (fix (/ raw 5.0))
+                    (1+ (fix (/ raw 5.0))))))
+  )
+)
+
+;; Eq. 4.2 (BG): V = 0.27 * sqrt(R * (Ca + Cd))
+;; Eq. 4.3 (MG): V = 0.344 * sqrt(R * (Ca + Cd))
+(defun ram:br-safe-speed (R Ca Cd gaugeMode / coeff )
+  (if (or (not R) (<= R 0.0) (<= (+ Ca Cd) 0.0))
+    0.0
+    (progn
+      (setq coeff (if (= (strcase (ram:safe-str gaugeMode)) "MG") 0.344 0.27))
+      (* coeff (sqrt (* R (+ Ca Cd))))
+    )
+  )
+)
+
+;; Ch. 6.1: Rail joining system selection based on curve radius (m)
+(defun ram:br-rail-join-type (R / )
+  (cond
+    ((or (not R) (<= R 0.0) (>= R 880.0)) "LWR")
+    ((>= R 440.0)                         "SWR")
+    (T                                    "Fish-Plated")
+  )
+)
+
+;; Eq. 6.1: Thermal force in restrained rail (kN) = E * A * alpha * dT / 1000
+;; Default A = 7670 mm2 (60E1 rail -> ~18.56 kN/degC)
+(defun ram:br-lwr-thermal-kn (dT areaMm2 / A )
+  (setq A (if (and areaMm2 (> areaMm2 0.0)) (float areaMm2) 7670.0))
+  (/ (* 210000.0 A 0.00001152 (float dT)) 1000.0)
+)
+
+;; Ch. 4.3.2: Equivalent MG cant (mm) induced by BG cant on Dual Gauge common plane
+(defun ram:br-dg-mg-cant (bgCa / )
+  (* (float bgCa) (/ 1072.0 1750.0))
+)
+
+;; Ch. 5.3.1: Turnout diverging route speed (km/h): 1:12 -> 30, 1:8.5 -> 15
+(defun ram:br-turnout-speed (denom / )
+  (if (and denom (>= (float denom) 11.5)) 30.0 15.0)
+)
+
+;; Eq. 6.4: LWR tensor destressing extension (mm) = L * alpha * (t0 - tp) * 1000
+(defun ram:br-lwr-destress-ext (lenM t0 tp / )
+  (* (max 0.0 (float lenM)) 0.00001152 (- (float t0) (float tp)) 1000.0)
+)
+
+;; Lookup helper for *RAM:BR-STANDARDS*
+(defun ram:br-std (key fallback / pair )
+  (setq pair (if (boundp '*RAM:BR-STANDARDS*) (assoc key *RAM:BR-STANDARDS*) nil))
+  (if pair (cdr pair) fallback)
+)
+
+;; Detect whether gauge mode represents Dual Gauge ("Dual Gauge" or "DG")
+(defun ram:is-dual-gauge-p (gMode / s )
+  (setq s (strcase (ram:safe-str gMode)))
+  (or (= s "DG") (= s "DUAL GAUGE"))
 )
 
 (princ)

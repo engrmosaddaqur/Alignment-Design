@@ -1,5 +1,5 @@
 // ===========================================================================
-// RAM_Menu.mnu - AutoCAD Partial Menu for Railway Alignment Master v1.0
+// RAM_Menu.mnu - AutoCAD Partial Menu for Alignment Master v1.0
 // Menu Bar & Toolbar fallback (paired with CAD_Tools_RAM.cuix Ribbon tab)
 // Auto-loaded on startup by RAM_Loader.lsp, or via:
 //   MENULOAD -> C:\CAD Tools\Alignment Design\menu\RAM_Menu.mnu
@@ -10,9 +10,9 @@
 ***POP1
 **CADTOOLS_POP
 [&CAD Tools]
-[->File Manager]
+[->File]
   [Main Control Panel (RAM)]^C^CRAM
-  [Project Manager]^C^CRAMPROJ
+  [Project]^C^CRAMPROJ
   [--]
   [Export LandXML 1.2]^C^CRAMLANDXML
   [Import LandXML 1.2]^C^CRAMXMLIN
@@ -24,50 +24,64 @@
   [Refresh Selected Object]^C^CRAMREFRESH
   [Rebuild All]^C^CRAMBUILD
   [Run Validation]^C^CRAMVALID
+  [BR Track Compliance (RAMBRCHECK)]^C^CRAMBRCHECK
+  [In-CAD Smoke Test (RAMTEST)]^C^CRAMTEST
   [--]
   [Quick Help (RAMHELP)]^C^CRAMHELP
   [<-Reload CAD Tools Menu/Ribbon]^C^CRAMMENU
-[->Point Manager]
-  [Survey Point Manager]^C^CRAMPTS
+[->Points]
+  [Survey Points]^C^CRAMPTS
   [Survey Point Import]^C^CRAMIMP
   [Pick & Edit Point]^C^CRAMEDITPT
-  [<-Point Group Manager]^C^CRAMGRP
-[->Surface Manager]
+  [<-Point Groups]^C^CRAMGRP
+[->Surface]
   [TIN Surface & Contours]^C^CRAMSRF
-  [<-Spot Elevation & Slope]^C^CRAMSPOT
-[->Alignment Manager]
+  [Multi-Surface (RAMSRFMGR)]^C^CRAMSRFMGR
+  [Spot Elevation & Slope]^C^CRAMSPOT
+  [<-Drainage & Sub-Grade Check (RAMDRAIN)]^C^CRAMDRAIN
+[->Alignment]
   [Horizontal Alignment]^C^CRAMHA
+  [Multi-Alignment (RAMALNMGR)]^C^CRAMALNMGR
   [Curve Data Table (RAMCURVETBL)]^C^CRAMCURVETBL
   [Geometry Editor]^C^CRAMGEO
+  [Live Move PI (RAMPIMOVE)]^C^CRAMPIMOVE
   [Parallel Track-2 (Double)]^C^CRAMTRACK2
+  [Crossover Track-1/2 (RAMCROSSOVER)]^C^CRAMCROSSOVER
   [Add Station Equation]^C^CRAMSTAEQ
   [--]
   [Chainage & Cant]^C^CRAMCANT
   [Cant Runoff Diagram]^C^CRAMCANTDIAG
   [Structures & Turnouts]^C^CRAMSTR
+  [LWR & SEJ Plan (RAMLWR)]^C^CRAMLWR
+  [Track Signs & Boards (RAMSIGNS)]^C^CRAMSIGNS
   [--]
   [<-Update Alignment]^C^CRAMUPDALIGN
-[->Profile Manager]
+[->Profile]
   [Ground Profile & View]^C^CRAMPROF
   [Vertical Alignment]^C^CRAMVA
+  [Live Move PVI (RAMPVIMOVE)]^C^CRAMPVIMOVE
   [Profile Data Bands]^C^CRAMBAND
   [Mass-Haul Diagram]^C^CRAMMASS
+  [3D Corridor Polylines (RAMCORR3D)]^C^CRAMCORR3D
+  [Versine & Field Stakes (RAMVERSINE)]^C^CRAMVERSINE
   [--]
   [<-Update Profile]^C^CRAMUPDPROF
-[->Section Manager]
+[->Sections]
   [Cross-Sections]^C^CRAMXSEC
   [Plan & Profile Layouts]^C^CRAMSHEET
   [Cross-Section Layouts]^C^CRAMXSHEET
+  [GIBR Form E-1606 Pack (RAMGIBR)]^C^CRAMGIBR
+  [Bilingual BR Notes Box (RAMNOTES)]^C^CRAMNOTES
   [<-Batch Plot PDF Layouts]^C^CRAMPLOT
-[->Label Manager]
-  [Label Manager (RAMLBL)]^C^CRAMLBL
+[->Labels]
+  [Labels (RAMLBL)]^C^CRAMLBL
   [--]
   [Apply Point Labels (RAMLBLPT)]^C^CRAMLBLPT
   [Apply Alignment Labels (RAMLBLAL)]^C^CRAMLBLAL
   [Apply Profile Labels (RAMLBLPR)]^C^CRAMLBLPR
   [Clear RAM Labels (RAMLBLCLR)]^C^CRAMLBLCLR
   [--]
-  [Tables & 18-Sheet Excel]^C^CRAMTBL
+  [Tables & 21-Sheet Excel]^C^CRAMTBL
   [--]
   [Jump to Chainage (RAMFIND)]^C^CRAMFIND
   [Live Point Inquiry (RAMINFO)]^C^CRAMINFO
@@ -77,7 +91,7 @@
 **TB_CADTOOLS
 ID_TB_CADTOOLS [_Toolbar("CAD Tools", _Floating, _Show, 120, 120, 1)]
 ID_TB_RAM      [_Button("RAM Panel", "RCDATA_16_OSNAP", "RCDATA_32_OSNAP")]^C^CRAM
-ID_TB_PROJ     [_Button("Project Manager", "RCDATA_16_OPEN", "RCDATA_32_OPEN")]^C^CRAMPROJ
+ID_TB_PROJ     [_Button("Project", "RCDATA_16_OPEN", "RCDATA_32_OPEN")]^C^CRAMPROJ
 ID_TB_SRF      [_Button("TIN Surface", "RCDATA_16_SURFAC", "RCDATA_32_SURFAC")]^C^CRAMSRF
 ID_TB_HA       [_Button("Horiz Alignment", "RCDATA_16_PLINE", "RCDATA_32_PLINE")]^C^CRAMHA
 ID_TB_PROF     [_Button("Ground Profile", "RCDATA_16_VIEW", "RCDATA_32_VIEW")]^C^CRAMPROF
